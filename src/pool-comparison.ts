@@ -1,6 +1,6 @@
 import type { PoolOverview, PoolPayout } from "./types.ts";
 
-export type PoolSortKey = "name" | "hashrate" | "earnings" | "blocks" | "fee" | "realFee" | "orphans" | "lastBlock";
+export type PoolSortKey = "name" | "hashrate" | "earnings" | "blocks" | "luck" | "fee" | "realFee" | "orphans" | "lastBlock";
 export function realCostPeriods(rows: PoolOverview[]) {
   const periods = new Map<string, { start: number; end: number; names: string[] }>();
   for (const row of rows) {
@@ -111,14 +111,15 @@ export function shareYield(p: PoolPayout): number | null {
   if (typeof y !== "number" || !(y > 0 && y < 1)) return null;
   return typeof cost === "number" && Number.isFinite(cost) ? y : null;
 }
-/** HeroMiners' Real Cost: canonical blocks against accepted share work over up to 30 days (iOS
+/** HeroMiners' and PearlHash's Real Cost: canonical blocks against accepted share work over up to 30 days (iOS
  *  RollingPoolCost.validated), when the service sent a sane one that is the figure shown. Block luck stays in, as the 95%
  *  count interval. */
 export function rollingRealCost(p: PoolPayout) {
   const o = p.realFeeEstimate, percent = p.realFeePercent, period = p.realFeePeriod;
   const pair = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every(finite) && v[0] <= v[1];
   const hero = o?.id === "https://pearl.herominers.com/" && o.pool === "HeroMiners" && o.theoryBasis === "accepted_share_rounds";
-  if (!o || !hero || p.solo || ppsScheme(p.scheme) || !finite(percent) || !period ||
+  const pearlhash = o?.id === "https://pearlhash.xyz/" && o.pool === "PearlHash" && o.theoryBasis === "accepted_share_work" && o.orphans === 0;
+  if (!o || (!hero && !pearlhash) || p.solo || ppsScheme(p.scheme) || !finite(percent) || !period ||
       o.sourceVersion !== 2 || o.confidenceMethod !== "poisson_count_only" || o.confidence !== .95 || o.targetDays !== 30 ||
       !Number.isSafeInteger(o.start) || o.start <= 0 || o.start % 86400 || !Number.isSafeInteger(o.end) || o.end % 86400 ||
       o.end - o.start < 5 * 86400 || o.end - o.start > 30 * 86400 || period.start !== o.start || period.end !== o.end ||
@@ -130,16 +131,34 @@ export function rollingRealCost(p: PoolPayout) {
       Math.abs(percent - (1 - o.ratio) * 100) > 1e-6 ||
       !pair(o.foundYield95) || o.foundYield95[0] < 0 || o.foundYield95[0] > o.foundYield || o.foundYield95[1] < o.foundYield ||
       !pair(o.cost95) || o.cost95[0] > percent || o.cost95[1] < percent) return null;
-  return { ...o, days: (o.end - o.start) / 86400, lossUnconfirmed: o.foundYield95[1] >= 1 };
+  const df = o.displayFactor;
+  if (df != null && (!pearlhash || !Number.isSafeInteger(df.since) || df.since <= 0 || df.since % 86400 ||
+      df.since > o.end - 5 * 86400 || !finite(df.factor) || !(df.factor > 0 && df.factor <= 1) ||
+      df.feePercent !== o.feePercent || !finite(df.percent) ||
+      Math.abs(df.percent - (1 - (1 - o.feePercent / 100) * df.factor) * 100) > 1e-6)) return null;
+  const validSeg = (seg: typeof o.prior) => !!seg && Number.isSafeInteger(seg.start) && seg.start > 0 && !(seg.start % 86400) &&
+    Number.isSafeInteger(seg.end) && !(seg.end % 86400) && seg.end - seg.start >= 5 * 86400 && seg.end - seg.start <= 60 * 86400 &&
+    Number.isSafeInteger(seg.poolBlocks) && seg.poolBlocks >= 100 && seg.poolBlocks <= 10000 && seg.orphans === 0 &&
+    seg.blocksSample === seg.poolBlocks && finite(seg.work) && seg.work > 0 && finite(seg.factor) && seg.factor > 0 && seg.factor <= 1 &&
+    seg.feePercent === o.feePercent && finite(seg.foundYield) && Math.abs(seg.foundYield - seg.poolBlocks / seg.work) <= 1e-9 &&
+    finite(seg.ratio) && Math.abs(seg.ratio - (1 - o.feePercent / 100) * seg.blocksSample / seg.work) <= 1e-9 &&
+    finite(seg.percent) && Math.abs(seg.percent - (1 - seg.ratio) * 100) <= 1e-6 && pair(seg.foundYield95) && pair(seg.cost95);
+  if ((o.prior != null || o.since != null) && (!pearlhash || !df || !validSeg(o.prior) || !validSeg(o.since) ||
+      o.prior!.end !== o.since!.start || o.since!.end !== o.end)) return null;
+  // PearlHash's days skip the ones its sampling missed (2026-11-17 to 11-20, while delisted): the days observed.
+  const observed = o.observedDays;
+  if (observed != null && (!pearlhash || !Number.isSafeInteger(observed) || observed < 5 || observed * 86400 > o.end - o.start)) return null;
+  return { ...o, days: observed ?? (o.end - o.start) / 86400, lossUnconfirmed: o.foundYield95[1] >= 1 };
 }
 
-export type RealCostWarn = "negative" | "peryn" | "f2pool";
-/** Whether a Real Cost figure carries an orange warning mark: a negative figure (rebate/adjustment skew),
- *  Peryn's private rebate tiers + 7-day 3-sig-fig pages, or F2Pool's closed accounts. */
+export type RealCostWarn = "negative" | "closed" | "peryn" | "f2pool";
+/** Whether a Real Cost figure carries an orange warning mark: a negative figure (rebate/adjustment skew), PearlHash's
+ *  closed client protocol, Peryn's PPS+ private rebate tiers + limited address-page history, or F2Pool's closed accounts. */
 export function realCostWarn(pool: Pick<PoolOverview, "id" | "name" | "solo">, p: PoolPayout): RealCostWarn | null {
   if (pool.solo || p.solo || !finite(p.realFeePercent)) return null;
   if (p.realFeePercent < 0) return "negative";
-  if (pool.id === "https://peryn.ai/" || pool.name === "Peryn") return "peryn";
+  if (pool.id === "https://pearlhash.xyz/" || pool.name === "PearlHash") return "closed";
+  if ((pool.id === "https://peryn.ai/" || pool.name === "Peryn") && ppsScheme(p.scheme)) return "peryn";
   if (pool.id === "https://www.f2pool.com/" || pool.name === "F2Pool") return "f2pool";
   return null;
 }
@@ -182,6 +201,23 @@ export function realCostFewBlocks(pool: PoolOverview, p: PoolPayout): number | n
   const blocks = pool.luck?.["7d"]?.expectedBlocks;
   return finite(blocks) && blocks > 0 && blocks < REAL_COST_MIN_BLOCKS ? blocks : null;
 }
+/** Pools whose PPLNS / PROP Real Cost reaches back up to 30 days when the week is worth too few blocks (the `span` of
+ *  their source in alerts/src/pplns.js): Jetski and Pearlhash.io. Their ⓘ beside the dash says the window grows. */
+const LONG_SPAN_POOLS = ["https://pearl.jetskipool.ai/", "https://pearlhash.io/"];
+export const realCostLongSpan = (pool: PoolOverview): boolean => LONG_SPAN_POOLS.includes(pool.id);
+/** HeroMiners PPS+ (alerts/src/heropps.js) and Pearlhash.io PPS (alerts/src/pearlhashpps.js) without a figure yet:
+ *  both sample 2..5 complete UTC days, so the first days show a dash with an ⓘ. */
+const COLLECTING_PPS_POOLS = ["https://pearl.herominers.com/", "https://pearlhash.io/"];
+export function realCostCollecting(pool: PoolOverview, p: PoolPayout): boolean {
+  return COLLECTING_PPS_POOLS.includes(pool.id) && !pool.solo && !p.solo && /^PPS/i.test(p.scheme?.trim() || "") &&
+    !finite(p.realFeePercent) && !realFeePending(p);
+}
+/** Peryn's PPS+ without a figure: from 21 Nov 2026 its list fee is 2%, and the Real Cost is only that of addresses paying
+ *  2% (alerts/src/realfees.js; Founding Miners' 0.5% never stands in), so the dash gets a ! saying why. */
+export function realCostFeeChange(pool: PoolOverview, p: PoolPayout): boolean {
+  return (pool.id === "https://peryn.ai/" || pool.name === "Peryn") && !pool.solo && !p.solo && /^PPS/i.test(p.scheme?.trim() || "") &&
+    !finite(p.realFeePercent) && !realFeePending(p);
+}
 /** "1–2%", "1–2 %", "%1–2": one percent sign, where the language puts it; one figure when both ends match. */
 export function percentRange(min: number, max: number, lang: string): string {
   const percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 });
@@ -211,9 +247,31 @@ export function netYield(pool: PoolOverview): number | null {
  *  (a network figure) and SOLO (a lottery) are never ranked. */
 export const rankedYield = (pool: PoolOverview, p: PoolPayout) =>
   yieldTrustworthy(pool) && !pool.pps && !pool.solo && !p.solo && !ppsScheme(p.scheme) ? netPerPH(p, pool) : null;
-export function bestYield(rows: PoolOverview[]): number | null {
-  const values = rows.flatMap((r) => poolPayouts(r).map((p) => rankedYield(r, p))).filter(finite);
+/** The green mark on a tab. "all" and "pplns": as rankedYield, and on "pplns" only among payouts with a measured Real Cost,
+ *  which the tab lists first, so the mark never sits on a row below them. "pps": the highest take-home among PPS payouts with a
+ *  measured Real Cost — every PPS pool pays at the same network figure, so on their own tab they compare fairly. */
+export function tabRankedYield(pool: PoolOverview, p: PoolPayout, tab: PoolTab): number | null {
+  if (tab === "all") return rankedYield(pool, p);
+  if (!finite(p.realFeePercent)) return null;
+  if (tab === "pplns") return rankedYield(pool, p);
+  const pps = p.scheme?.trim() ? ppsScheme(p.scheme) : !!pool.pps;
+  return !pool.solo && !p.solo && pps && p.realFeePercent >= 0 ? netPerPH(p, pool) : null;
+}
+export function bestYield(rows: PoolOverview[], tab: PoolTab = "all"): number | null {
+  const values = rows.flatMap((r) => poolPayouts(r).map((p) => tabRankedYield(r, p, tab))).filter(finite);
   return values.length ? Math.max(...values) : null;
+}
+/** Top take-home marks for a tab: on "all", both the top measured PPS payout and the top trustworthy
+ *  PPLNS / PROP payout get the green mark so the two families don't hide each other. */
+export function tabBestMarks(rows: PoolOverview[], tab: PoolTab = "all") {
+  return {
+    pps: tab === "pplns" ? null : bestYield(rows, "pps"),
+    pplns: tab === "pps" ? null : bestYield(rows, tab),
+  };
+}
+export function isBestYield(pool: PoolOverview, p: PoolPayout, marks: { pps: number | null; pplns: number | null }, tab: PoolTab = "all"): boolean {
+  return (marks.pps != null && tabRankedYield(pool, p, "pps") === marks.pps) ||
+    (marks.pplns != null && tabRankedYield(pool, p, tab === "pps" ? "pplns" : tab) === marks.pplns);
 }
 /** The share of a pool's blocks over the last week that were orphaned, in percent, or null when no
  *  source has it: the pool's own block list or the orphans an explorer's node saw (`source`). */
@@ -224,15 +282,21 @@ export function orphanRate(pool: PoolOverview) {
   return { percent: o.orphans / o.blocks * 100, orphans: o.orphans, blocks: o.blocks, start: o.start, end: o.end,
     source: o.source === "chain" ? "chain" as const : "pool" as const };
 }
-/** iOS RealFeeBreakdown: what a PPLNS / PROP Real Cost is made of, for the ⓘ beside it — the fee, the row's orphans over
- *  the week and the rest (the work the pool loses, and measurement error). Each part is rounded to the 2 decimals the table
- *  shows and the rest is what is left, so the parts add up to the figure. A PPS Real Cost is a settlement: no parts. */
+/** iOS RealFeeBreakdown: what a PPLNS / PROP Real Cost is made of, for the ⓘ beside it — the fee, the same-window
+ *  multiplicative orphan cost `(1 − fee) × orphanRate`, and the rest (lost work and measurement error). Prefers the
+ *  server's exact same-window `realFeeBreakdown` when present; otherwise falls back to multiplicative `row.orphans`. */
 export function realCostParts(pool: PoolOverview, p: PoolPayout) {
   const pps = p.scheme?.trim() ? ppsScheme(p.scheme) : !!pool.pps;
   if (pps || pool.solo || p.solo || !finite(p.realFeePercent) || !finite(p.fee)) return null;
   const round = (x: number) => { const r = Math.round(x * 100) / 100; return r === 0 ? 0 : r; };
+  const b = p.realFeeBreakdown;
+  if (b && finite(b.feePercent) && finite(b.orphanPercent) && finite(b.otherPercent) && finite(b.totalPercent) &&
+      Number.isSafeInteger(b.blocks) && b.blocks > 0 && Number.isSafeInteger(b.orphans) && b.orphans >= 0 && b.orphans <= b.blocks) {
+    const fee = round(b.feePercent), total = round(b.totalPercent), orphanPct = round(b.orphanPercent);
+    return { fee, orphans: { percent: orphanPct, orphans: b.orphans, blocks: b.blocks }, other: round(total - fee - orphanPct), total };
+  }
   const o = orphanRate(pool), total = round(p.realFeePercent), fee = round(p.fee);
-  const orphans = o ? { percent: round(o.percent), orphans: o.orphans, blocks: o.blocks } : null;
+  const orphans = o ? { percent: round((1 - fee / 100) * o.percent), orphans: o.orphans, blocks: o.blocks } : null;
   return { fee, orphans, other: round(total - fee - (orphans?.percent ?? 0)), total };
 }
 /** The payout families the scheme guide explains. PPS+ and FPPS are PPS variants. */
@@ -261,13 +325,68 @@ export function poolsByScheme(rows: PoolOverview[]) {
   }
   return out;
 }
+/** The pool page's tabs: every pool, then one per kind of payout — PPS (steady income) and PPLNS / PROP (moves with luck). */
+export const poolTabs = ["all", "pps", "pplns"] as const;
+export type PoolTab = typeof poolTabs[number];
+/** The tab a payout is listed on besides "all": PPS, PPS+ and FPPS on "pps", PPLNS and PROP on "pplns"; SOLO and unnamed
+ *  schemes on neither. A payout without a scheme takes its row's, and with none at all the row's PPS flag. */
+export function payoutTab(pool: PoolOverview, p: PoolPayout): Exclude<PoolTab, "all"> | null {
+  const named = p.scheme?.trim() ? p.scheme : pool.scheme;
+  const family = schemeFamily(named, pool.solo || !!p.solo);
+  if (family === "PPS") return "pps";
+  if (family === "PPLNS" || family === "PROP") return "pplns";
+  return family == null && !named?.trim() && pool.pps && !pool.solo && !p.solo ? "pps" : null;
+}
+/** A tab's rows. "all" is one row per pool. A scheme tab lists each payout of its kind as a row of its own, so a pool with two
+ *  (Peryn, Pearl Fortune) shows only the one the tab is about, with that payout's scheme, fee and PPS flag; hashrate, luck and
+ *  orphans stay the pool's. */
+export function tabRows(rows: PoolOverview[], tab: PoolTab): PoolOverview[] {
+  if (tab === "all") return rows;
+  return rows.flatMap((pool) => pool.payouts?.length
+    ? pool.payouts.filter((p) => payoutTab(pool, p) === tab)
+      .map((p) => ({ ...pool, payouts: [p], scheme: p.scheme ?? pool.scheme, fee: p.fee, pps: tab === "pps" }))
+    : poolPayouts(pool).some((p) => payoutTab(pool, p) === tab) ? [pool] : []);
+}
+/** A row's key: a pool's id, and on a scheme tab its scheme too. */
+export const poolRowKey = (pool: PoolOverview) => `${pool.id}|${pool.scheme ?? ""}`;
+/** Whether a row has a measured Real Cost: a scheme tab lists those first. */
+export const measuredCost = (pool: PoolOverview) => poolPayouts(pool).some((p) => finite(p.realFeePercent));
+/** The order a tab opens in: every pool by hashrate; a scheme tab by Real Cost, lowest first. */
+export const defaultTabSort = (tab: PoolTab): { key: PoolSortKey; ascending: boolean } =>
+  tab === "all" ? { key: "hashrate", ascending: false } : { key: "realFee", ascending: true };
+/** The columns a tab sorts and shows, in order. PPS leaves out what the pool carries for you (its blocks, orphans, last block);
+ *  PPLNS / PROP swaps the day's blocks for the 7-day luck its yield is estimated over. */
+export function tabColumns(tab: PoolTab): (PoolSortKey | "trend")[] {
+  if (tab === "pps") return ["name", "hashrate", "trend", "earnings", "fee", "realFee"];
+  if (tab === "pplns") return ["name", "hashrate", "trend", "earnings", "luck", "fee", "realFee", "orphans", "lastBlock"];
+  return ["name", "hashrate", "trend", "earnings", "blocks", "fee", "realFee", "orphans", "lastBlock"];
+}
+/** sortPools. On a scheme tab sorted by yield or Real Cost, rows without a measured Real Cost come after the rest: their take-home
+ *  is the list fee's, not a measured one (skypool's 1% would otherwise top PPS). By Real Cost they have nothing to order them, so
+ *  the largest pool comes first among them, not the first name. */
+export function sortTabRows(rows: PoolOverview[], tab: PoolTab, key: PoolSortKey, ascending: boolean): PoolOverview[] {
+  const sorted = sortPools(rows, key, ascending);
+  if (tab === "all" || (key !== "earnings" && key !== "realFee")) return sorted;
+  const rest = sorted.filter((r) => !measuredCost(r));
+  return [...sorted.filter(measuredCost), ...(key === "realFee" ? sortPools(rest, "hashrate", false) : rest)];
+}
+/** The lowest and highest list fee on a scheme tab, for the card's comparison. */
+export function listedFeeRange(rows: PoolOverview[], tab: Exclude<PoolTab, "all">) {
+  const fees = tabRows(rows, tab).flatMap((pool) => poolPayouts(pool).map((p) => p.fee)).filter(finite).filter((f) => f >= 0 && f <= 100);
+  return fees.length ? { min: Math.min(...fees), max: Math.max(...fees) } : null;
+}
+/** The 7-day luck column: the blocks the pool found against those its hashrate should have, the window its yield is estimated over. */
+export function weekLuckBlocks(pool: PoolOverview) {
+  const week = weekLuck(pool), blocks = pool.luck?.["7d"]?.blocks;
+  return week && Number.isSafeInteger(blocks) && blocks! >= 0 ? { ratio: week.ratio, blocks: blocks!, expected: week.expectedBlocks } : null;
+}
 const OWN_API_POOLS = ["Kryptex", "HeroMiners", "Pearl Fortune"];
 /** True when this snapshot could not read the pool's own API, so the row shows other sources' figures. */
 export const ownApiMissing = (r: Pick<PoolOverview, "name" | "solo" | "feeFromPoolAPI">, partial: boolean | undefined) =>
   !!partial && !r.solo && OWN_API_POOLS.includes(r.name) && !r.feeFromPoolAPI;
 export function sortPools(rows: PoolOverview[], key: PoolSortKey, ascending: boolean): PoolOverview[] {
   const value = (p: PoolOverview) => ({
-    hashrate: p.hashrate, earnings: p.solo ? null : netYield(p), blocks: p.blocksPerDay,
+    hashrate: p.hashrate, earnings: p.solo ? null : netYield(p), blocks: p.blocksPerDay, luck: weekLuck(p)?.ratio,
     fee: p.fee, realFee: poolPayouts(p).find((c) => c.realFeePercent != null && Number.isFinite(c.realFeePercent))?.realFeePercent,
     orphans: orphanRate(p)?.percent, lastBlock: p.lastBlockTime,
   })[key as Exclude<PoolSortKey, "name">];

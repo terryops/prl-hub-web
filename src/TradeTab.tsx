@@ -12,7 +12,7 @@ import type { Lang } from "./types.ts";
 import {
   BASE, BASE_TICKER, EXCHANGE_LABELS, PAIR, affordableAmount, averagePrice, balanceValue, dec, decNumber, decOf,
   displayPrice, fixed, floorTo, isOpen, lockedValue, orderKey, parseAmount, ruleMessage, ruleProblem, typed,
-  type Order, type Tr, clampSlippage, parseSlippage, slippageNumber, worstPrice, SLIPPAGE_DEFAULT, SLIPPAGE_MAX,
+  type Order, type Tr, type TradeExchange, clampSlippage, parseSlippage, slippageNumber, worstPrice, SLIPPAGE_DEFAULT, SLIPPAGE_MAX,
   SLIPPAGE_MIN, SLIPPAGE_PRESETS,
 } from "./safetrade.ts";
 import { PERIODS, tradeStore, upsellAfterLimitOrder, upsellAfterRefresh, useTradeStore, type TradeStore } from "./trade-store.ts";
@@ -189,10 +189,7 @@ export default function TradeTab(host: TradeHost) {
   return <div className="trade-tab">
     <header className="page-heading trade-heading"><div className="page-title"><h1>{`${tr("交易")} · ${EXCHANGE_LABELS[s.exchange]}`}</h1>
       <button className="icon-button android-refresh" aria-label={tr("刷新")} title={tr("刷新")} disabled={s.refreshing} onClick={() => void manualRefresh()}><Icon name="refresh" className={s.refreshing ? "spin" : undefined} /></button></div></header>
-    <div className="android-segments trade-two trade-exchange-picker" role="tablist" aria-label={tr("交易所")}>
-      {(["safetrade", "gate"] as const).map((ex) => <button key={ex} type="button" role="tab" aria-selected={s.exchange === ex}
-        onClick={() => { setMenu(null); store.setExchange(ex); }}>{EXCHANGE_LABELS[ex]}</button>)}
-    </div>
+    <ExchangeSwitch store={store} tr={tr} onPick={(ex) => { setMenu(null); store.setExchange(ex); }} />
     {notices}
     <div className="trade-columns">
       <div className="trade-main">{balances}{market}{depth}{promo}{volumeShare}</div>
@@ -209,6 +206,29 @@ export type ZoomProps = { zoom: number | null; setZoom: (next: number | null | (
 export type MarketHost = Pick<TradeHost, "lang" | "t" | "pro" | "live" | "onPro">;
 
 /** PEARL/USDT: price and change, the 2×2 high / low / buy / sell grid, the period picker and the K-line. */
+/** iOS TradeExchangeSwitch: each exchange with its last price, as SafeTrade and Gate often trade several percent apart.
+ * The one not picked also shows how far it is from the picked one, in the K-line colours: green when it trades higher,
+ * red when lower, grey when the gap rounds to 0.0% (iOS e6dbcd7). */
+export function ExchangeSwitch({ store, tr, onPick }: { store: TradeStore; tr: Tr; onPick(ex: TradeExchange): void }) {
+  const s = useTradeStore(store);
+  const last = (ex: TradeExchange) => Number((ex === s.exchange ? s.ticker : s.quotes[ex])?.last) || 0;
+  const base = last(s.exchange), picked = EXCHANGE_LABELS[s.exchange];
+  return <div className="exchange-switch trade-exchange-picker" role="tablist" aria-label={tr("交易所")}>
+    {(["safetrade", "gate"] as const).map((ex) => {
+      const selected = ex === s.exchange, p = last(ex), price = p > 0 ? `$${p.toFixed(4)}` : "—";
+      const gap = !selected && p > 0 && base > 0 ? (p - base) / base * 100 : null, pct = gap == null ? "" : `${Math.abs(gap).toFixed(1)}%`;
+      const words = gap == null ? undefined : gap < 0 ? tr("比 {0} 低 {1}", picked, pct) : tr("比 {0} 高 {1}", picked, pct);
+      return <button key={ex} type="button" role="tab" aria-selected={selected} className={selected ? "selected" : undefined} title={words}
+        aria-label={[EXCHANGE_LABELS[ex], price, words].filter(Boolean).join(", ")} onClick={() => onPick(ex)}>
+        <span className="exchange-switch-name">{EXCHANGE_LABELS[ex]}</span>
+        <span className="exchange-switch-price"><strong>{price}</strong>{gap != null && (Math.abs(gap) < 0.05
+          ? <small>{pct}</small>
+          : <small className={gap > 0 ? "trade-up" : "trade-down"}>{(gap < 0 ? "−" : "+") + pct}</small>)}</span>
+      </button>;
+    })}
+  </div>;
+}
+
 export function MarketCard({ store, tr, host, zoom, setZoom, onFullScreen }: { store: TradeStore; tr: Tr; host: MarketHost; onFullScreen: () => void } & ZoomProps) {
   const s = useTradeStore(store), t = s.ticker, chg = store.periodChange(), down = (chg ?? "").startsWith("-");
   const live = host.live;

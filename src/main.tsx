@@ -1,3 +1,4 @@
+import "./old-webview.ts";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import qrcode from "qrcode-generator";
@@ -26,7 +27,7 @@ import { dictionaries, languageNames, type TextKey } from "./i18n/index.ts";
 import { applyAppearance, browserLanguage } from "./preferences.ts";
 import { AppearanceMenu } from "./AppearanceMenu.tsx";
 import { hashrate, rate, f2ref } from "./format.ts";
-import { delistedPool, withoutDelisted } from "./delisted-pools.ts";
+import { adoptDelistedViewLink, delistedPool, delistedViewHeaders, overviewShown } from "./delisted-pools.ts";
 import type {
   State,
   Price,
@@ -65,6 +66,7 @@ import { ExtensionBanner, WalletExtension } from "./WalletExtension.tsx";
 import { pushTimeout, subscribePush } from "./push.ts";
 import type { Overview } from "./types.ts";
 import { appClient } from "./app-client.ts";
+import { isPoolEmbed, parseEmbedAppearance, parseEmbedLang, parseEmbedPalette, parseEmbedTheme, postPoolRoute, postPoolsRefreshed, postUsePoolFee } from "./pool-embed.ts";
 import { ANDROID, fill, androidStore, androidCopy, androidInfo, installAndroid, reportTheme, trackTabBar, publishWidget, onNative, setBackHandler, tabOf, miningPages, androidPages, notificationStatus, requestNotifications, pushToken, deletePushToken, openNotificationSettings, requestReview, type AndroidInfo, type AndroidTab, type MiningPage, type NativePermission } from "./android.ts";
 import { useLiveTicker } from "./android-live.ts";
 import { appStoreURL, macStoreURL, playStoreURL, downloadHash, downloadLink, storeFor } from "./app-stores.ts";
@@ -83,28 +85,34 @@ import { AndroidIncomeCard, AlertCardHeader } from "./AndroidAlerts.tsx";
 import { incomeWire, knownAddresses as incomeKnown, readIncome, writeIncome, readKnownWallets, writeKnownWallets, type IncomeSetting } from "./income-alert.ts";
 import { AndroidRuleForm } from "./AndroidRuleForm.tsx";
 import { androidSecurity, androidSecurityCopy } from "./android-security.ts";
-import { parsePoolCostRoute, poolCostHref } from "./pool-cost-route.ts";
+import { parsePoolCostRoute, parsePoolTab, poolCostHref, poolTabHref } from "./pool-cost-route.ts";
+import type { PoolTab } from "./pool-comparison.ts";
 
 // The Real Cost statement stays until each visitor closes it (a new key shows it again to everyone).
 const POOL_NEWS_KEY = "pearlhub.poolNews.20261117b";
+// Chrome-free Pools view embedded inside the iOS / macOS app (?embed=pools).
+const poolEmbed = !ANDROID && isPoolEmbed();
 // The Google Play build may not sell Pro outside Play billing; it follows the iOS app's rule.
-const fromApp = appClient() || (ANDROID && androidStore() === "play");
+const fromApp = appClient() || poolEmbed || (ANDROID && androidStore() === "play");
 // Where Pro came from, as the store's name; a grant made by hand ("admin") or none names nothing.
 const proSourceName = (src: string | null | undefined, t: (key: TextKey) => string) =>
   src === "apple" ? t("appleSource") : src === "google" ? "Google Play" : src === "prl" ? "PRL" : "";
 if (ANDROID) installAndroid();
 // The App page's QR code opens pearlhub.net/#download: a phone goes on to its store, anything else sees the App page.
-if (!ANDROID && location.hash === downloadHash) {
+// The owner's delisted view: a #delisted=… link keeps its key here and opens the pool list.
+adoptDelistedViewLink();
+if (!ANDROID && !poolEmbed && location.hash === downloadHash) {
   const store = storeFor(navigator.userAgent, navigator.maxTouchPoints);
   if (store) location.replace(store);
   else history.replaceState(null, "", `${location.pathname}${location.search}#app`);
 }
 
-type Page = "market" | "workers" | "pools" | "calculator" | "wallet" | "alerts" | "app" | "settings" | "trade";
+type Page = "market" | "workers" | "pools" | "miners" | "calculator" | "wallet" | "alerts" | "app" | "settings" | "trade";
 const navShortKeys = {
   market: "navMarketShort",
   workers: "navWorkersShort",
   pools: "navPoolsShort",
+  miners: "navMinersShort",
   calculator: "navCalculatorShort",
   wallet: "navWalletShort",
   alerts: "navAlertsShort",
@@ -131,11 +139,14 @@ const TradeTab = __PEARL_ANDROID__ ? lazy(() => import("./TradeTab.tsx")) : null
 const TradeSettings = __PEARL_ANDROID__ ? lazy(() => import("./TradeSettings.tsx")) : null;
 const TradeWeb = __PEARL_ANDROID__ ? null : lazy(() => import("./TradeWeb.tsx"));
 const PoolCostDetail = lazy(() => import("./PoolCostDetail.tsx"));
+// 挖矿软件: website only (not Android, and not shown to visitors who came from the iOS / Mac app: App Review).
+const MinersPage = __PEARL_ANDROID__ ? null : lazy(() => import("./MinersPage.tsx"));
 const pageFromHash = (): Page => {
+  if (poolEmbed) return "pools";
   const page = location.hash.slice(1).split("?")[0].split("/")[0];
   // Like the iOS app, Android always opens on the wallet unless a notification names a page.
   if (ANDROID) return page === "pro" ? "settings" : (androidPages as readonly string[]).includes(page) ? page as Page : "wallet";
-  return ["market", "trade", "workers", "pools", "calculator", "wallet", "alerts", "app"].includes(page) ? page as Page : "market";
+  return ["market", "trade", "workers", "pools", ...(fromApp ? [] : ["miners"]), "calculator", "wallet", "alerts", "app"].includes(page) ? page as Page : "market";
 };
 // Android has no watch-only wallet page; its wallet is the real one.
 const linkFromHash = (hash: string) => { const d = deepLink(hash); return ANDROID && d?.page === "wallet" ? null : d; };
@@ -150,7 +161,11 @@ const QR = ({ value, cell = 5, margin = 12, alt = "QR" }: { value: string; cell?
   q.make();
   return <img className="qr" src={q.createDataURL(cell, margin)} alt={alt} />;
 };
-const initialState = readStore();
+const embedAppearance = poolEmbed ? parseEmbedAppearance() : {};
+const initialState: State = poolEmbed
+  ? { ...defaults(), ...embedAppearance, followBrowserLanguage: !embedAppearance.lang }
+  : readStore();
+if (poolEmbed) document.documentElement.classList.add("embed-pools");
 applyAppearance(initialState.theme, initialState.palette);
 // Android: the wallet frame watches language, currency, appearance and its address book.
 const hostListeners = new Set<() => void>();
@@ -160,9 +175,11 @@ function App() {
     stateRef = useRef(state);
   stateRef.current = state;
   const [page, setPage] = useState<Page>(pageFromHash),
-    [panel, setPanel] = useState<Panel>(() => { const d = linkFromHash(location.hash), account = new URLSearchParams(location.search).get("account"); return connectingDevice || ["manage", "delete"].includes(account || "") ? "account" : account === "restore" ? "restore" : d ? d.page === "wallet" ? "wallet" : "monitor" : null; });
+    [panel, setPanel] = useState<Panel>(() => { if (poolEmbed) return null; const d = linkFromHash(location.hash), account = new URLSearchParams(location.search).get("account"); return connectingDevice || ["manage", "delete"].includes(account || "") ? "account" : account === "restore" ? "restore" : d ? d.page === "wallet" ? "wallet" : "monitor" : null; });
   const [costRoute, setCostRoute] = useState(() => parsePoolCostRoute(location.hash));
   const previousCostRoute = useRef(costRoute), poolListScroll = useRef(0);
+  // The pool page's tab (#pools, #pools/pps, #pools/pplns); a Real Cost page opened from it keeps it for the way back.
+  const [poolTab, setPoolTab] = useState<PoolTab>(() => parsePoolTab(location.hash));
   const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(() => ANDROID && location.hash === "#pro" ? "pro" : null);
   const [draftAddress, setDraftAddress] = useState(() => linkFromHash(location.hash)?.addr || "");
   const [walletId, setWalletId] = useState(""), [qrWallet, setQrWallet] = useState<Wallet | null>(null);
@@ -178,9 +195,10 @@ function App() {
   const [webHintDismissed, setWebHintDismissed] = useState(() => { if (!ANDROID) return true; try { return localStorage.getItem("pearlhub.android.webHint") === "1"; } catch { return false; } });
   const dismissWebHint = () => { setWebHintDismissed(true); try { localStorage.setItem("pearlhub.android.webHint", "1"); } catch { /* This run only. */ } };
   const [alertHintSeen, setAlertHintSeen] = useState(false);
-  // Market page: the Android launch banner, website only. Closing it is remembered on this device.
-  const [androidBannerHidden, setAndroidBannerHidden] = useState(() => { if (ANDROID || fromApp) return true; try { return localStorage.getItem("pearlhub.androidBanner") === "1"; } catch { return false; } });
-  const hideAndroidBanner = () => { setAndroidBannerHidden(true); try { localStorage.setItem("pearlhub.androidBanner", "1"); } catch { /* This visit only. */ } };
+  // Market page: the iOS + Android app banner, website only. Closing it is remembered on this device.
+  // Still stored under the old Android-only key, so a banner someone already closed stays closed.
+  const [appBannerHidden, setAppBannerHidden] = useState(() => { if (ANDROID || fromApp) return true; try { return localStorage.getItem("pearlhub.androidBanner") === "1"; } catch { return false; } });
+  const hideAppBanner = () => { setAppBannerHidden(true); try { localStorage.setItem("pearlhub.androidBanner", "1"); } catch { /* This visit only. */ } };
   // Pools page: the 2026-11-09 update notice, website only, until 11-16. Closing it is remembered on this device.
   const [poolNewsHidden, setPoolNewsHidden] = useState(() => { if (ANDROID || fromApp) return true; try { return localStorage.getItem(POOL_NEWS_KEY) === "1"; } catch { return false; } });
   const hidePoolNews = () => { setPoolNewsHidden(true); try { localStorage.setItem(POOL_NEWS_KEY, "1"); } catch { /* This visit only. */ } };
@@ -235,6 +253,9 @@ function App() {
     // When the account last synced (iOS "已同步 · 3 分钟前").
     [syncedAt, setSyncedAt] = useState(0);
   const [ratesBusy, setRatesBusy] = useState(false);
+  // Phones (website): the page links live in a drawer opened from the menu button left of the brand.
+  const [navOpen, setNavOpen] = useState(false);
+  const navDrawer = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     refreshingRef = useRef(false),
     refreshQueued = useRef(false),
@@ -263,15 +284,18 @@ function App() {
         : t("error");
   useEffect(() => {
     const changed = () => {
+      // A #delisted=… link opened in this tab: everything is read again with the key.
+      if (adoptDelistedViewLink()) { location.reload(); return; }
       const cost = parsePoolCostRoute(location.hash);
       if (cost && !previousCostRoute.current) poolListScroll.current = window.scrollY;
       if (!cost && previousCostRoute.current) requestAnimationFrame(() => window.scrollTo(0, poolListScroll.current));
       previousCostRoute.current = cost;
       setCostRoute(cost);
       setPage(pageFromHash());
-      const d = linkFromHash(location.hash);
+      if (!cost && pageFromHash() === "pools") setPoolTab(parsePoolTab(location.hash));
+      const d = poolEmbed ? null : linkFromHash(location.hash);
       if (d) { setDraftAddress(d.addr); setPanel(d.page === "wallet" ? "wallet" : "monitor"); }
-      const hash = cost ? poolCostHref(cost.slug, cost.scheme, cost.tier) : `#${pageFromHash()}`;
+      const hash = cost ? poolCostHref(cost.slug, cost.scheme, cost.tier) : pageFromHash() === "pools" ? poolTabHref(parsePoolTab(location.hash)) : `#${pageFromHash()}`;
       window.history.replaceState(null, "", `/${keptSearch()}${hash}`);
     };
     window.addEventListener("hashchange", changed);
@@ -280,13 +304,14 @@ function App() {
   useEffect(() => {
     const cost = page === "pools" ? parsePoolCostRoute(location.hash) : null;
     if (!cost) { setCostRoute(null); previousCostRoute.current = null; }
-    window.history.replaceState(null, "", `/${keptSearch()}${cost ? poolCostHref(cost.slug, cost.scheme, cost.tier) : `#${page}`}`);
+    window.history.replaceState(null, "", `/${keptSearch()}${cost ? poolCostHref(cost.slug, cost.scheme, cost.tier) : page === "pools" ? poolTabHref(poolTab) : `#${page}`}`);
     window.scrollTo(0, 0);
     listScroll.current = 0; setOpenMonitor(null);   // a page opens on its list, not on a monitor left open there
   }, [page]);
   // An opened monitor starts at the top; going back returns to where the list was.
   useEffect(() => { window.scrollTo(0, openMonitor ? 0 : listScroll.current); }, [openMonitor]);
   useEffect(() => {
+    if (poolEmbed) return;
     if (ANDROID) {
       // The system permission can change in Settings while the app is in the background.
       const check = () => void notificationStatus().then(setPermission);
@@ -320,6 +345,7 @@ function App() {
   }, [state.followBrowserLanguage]);
   useEffect(() => {
     document.documentElement.lang = state.lang;
+    if (poolEmbed) return;
     try {
       writeStore(state);
     } catch {
@@ -333,6 +359,22 @@ function App() {
 
     }
   }, [panel]);
+  useEffect(() => {
+    const d = navDrawer.current;
+    if (!d) return;
+    if (navOpen && !d.open) {
+      d.showModal();
+      d.querySelector<HTMLElement>(".nav-drawer-item.active")?.focus();
+    } else if (!navOpen && d.open) d.close();
+  }, [navOpen]);
+  useEffect(() => {
+    // Past the phone layout the sidebar shows the links again; a drawer left open there would block the page.
+    if (ANDROID) return;
+    const wide = matchMedia("(min-width: 641px)");
+    const close = () => { if (wide.matches) setNavOpen(false); };
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(""), 6000);
@@ -391,6 +433,7 @@ function App() {
     setMe(profile); setOrder(profile.order); setDeliveries({}); setAccountEmail(email); setAccountReady(true);
   }, []);
   useEffect(() => {
+    if (poolEmbed) return;
     let disposed = false;
     const check = () => { const generation = ++accountGeneration.current; void api<Account>("/v1/account").then((a) => { if (!disposed && generation === accountGeneration.current) return adoptAccount(a, false, generation); }).catch((e) => {
       if (disposed || generation !== accountGeneration.current) return;
@@ -405,7 +448,10 @@ function App() {
     return () => { disposed = true; window.removeEventListener("storage", changed); document.removeEventListener("visibilitychange", visible); };
   }, [adoptAccount, leaveAccount]);
   const refresh = useCallback(async () => {
-    if (document.hidden) return;
+    if (document.hidden) {
+      if (poolEmbed) postPoolsRefreshed(true);
+      return;
+    }
     if (refreshingRef.current) {
       refreshQueued.current = true;
       return;
@@ -417,14 +463,35 @@ function App() {
     // the income reads, sent last, got 429. Ask again once the server copy can have changed; a
     // target without data, or whose last read failed, is asked on every refresh.
     const due = (at: number | undefined, ms: number) => !at || t - at >= ms;
+    if (poolEmbed) {
+      let ok = true;
+      if (due(reads.pools, 15_000)) {
+        try {
+          const data = await api<Overview>("/v1/pools?real_cost=rolling", "GET", undefined, "", delistedViewHeaders());
+          reads.pools = Date.now();
+          setOverview({ data: overviewShown(data) });
+        } catch {
+          ok = false;
+          setOverview((prev) => ({ ...prev, failed: true }));
+        }
+      }
+      refreshingRef.current = false;
+      setRefreshEpoch((n) => n + 1);
+      postPoolsRefreshed(ok);
+      if (refreshQueued.current) {
+        refreshQueued.current = false;
+        void refresh();
+      }
+      return;
+    }
     const own = ownAddresses(s.monitors), target = JSON.stringify(own.slice().sort());
     await Promise.allSettled([
       due(reads.fx, FX_MAX_AGE) && api<FX>("/v1/fx").then((v) => { reads.fx = Date.now(); setFX(v); saveFX(v, reads.fx); }).catch(() => setFX((old) => old ? { ...old, stale: true } : undefined)),
       api<Price>("/v1/price")
         .then((data) => setPrice({ data }))
         .catch(() => setPrice((prev) => ({ ...prev, failed: true }))),
-      due(reads.pools, 15_000) && api<Overview>("/v1/pools?real_cost=rolling")
-        .then((data) => { reads.pools = Date.now(); setOverview({ data: withoutDelisted(data) }); })
+      due(reads.pools, 15_000) && api<Overview>("/v1/pools?real_cost=rolling", "GET", undefined, "", delistedViewHeaders())
+        .then((data) => { reads.pools = Date.now(); setOverview({ data: overviewShown(data) }); })
         .catch(() => setOverview((prev) => ({ ...prev, failed: true }))),
       due(reads.history, 60_000) && api<{ source: string; points: number[][] }>("/v1/price/history")
         .then((data) => { reads.history = Date.now(); setHistory({ data }); })
@@ -460,10 +527,10 @@ function App() {
     setStats((old) => Object.fromEntries(Object.entries(old).filter(([id, snap]) =>
       enabledMonitors(stateRef.current.monitors).some((m) => m.id === id && targetKey(m) === snap.target))));
     void refresh();
-    // Android always refreshes every 5 s while on screen (owner's call, no setting); the website keeps its switch.
-    const timer = ANDROID || state.autoRefresh !== false ? setInterval(() => void refresh(), 5000) : undefined;
+    // Android always refreshes every 5 s while on screen (owner's call, no setting); embedded Pools polls every 30 s.
+    const timer = poolEmbed ? setInterval(() => void refresh(), 30_000) : ANDROID || state.autoRefresh !== false ? setInterval(() => void refresh(), 5000) : undefined;
     const visible = () => {
-      if (!document.hidden && (ANDROID || stateRef.current.autoRefresh !== false)) void refresh();
+      if (!document.hidden && (poolEmbed || ANDROID || stateRef.current.autoRefresh !== false)) void refresh();
     };
     document.addEventListener("visibilitychange", visible);
     return () => {
@@ -472,12 +539,45 @@ function App() {
     };
   }, [refresh, targets, state.autoRefresh]);
   useEffect(() => {
+    if (poolEmbed) return;
     void api<Availability>("/v1/web/status")
       .then(setAvailability)
       .catch(() => {});
     if (!ANDROID && "serviceWorker" in navigator)
       void navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
+  const poolTabRef = useRef(poolTab); poolTabRef.current = poolTab;
+  const costRouteRef = useRef(costRoute); costRouteRef.current = costRoute;
+  useEffect(() => {
+    if (!poolEmbed) return;
+    postPoolRoute(!!costRoute);
+  }, [costRoute]);
+  useEffect(() => {
+    if (!poolEmbed) return;
+    window.__pearlEmbed = {
+      setAppearance: (opts) => {
+        const lang = parseEmbedLang(opts?.lang);
+        const theme = parseEmbedTheme(opts?.theme);
+        const palette = parseEmbedPalette(opts?.palette);
+        setState((s) => ({
+          ...s,
+          ...(lang ? { lang, followBrowserLanguage: false } : {}),
+          ...(theme ? { theme } : {}),
+          ...(palette ? { palette } : {}),
+        }));
+      },
+      refresh: () => {
+        delete readAt.current.pools;
+        void refresh();
+      },
+      back: () => {
+        if (!costRouteRef.current) return false;
+        location.hash = poolTabHref(poolTabRef.current);
+        return true;
+      },
+    };
+    return () => { delete window.__pearlEmbed; };
+  }, [refresh]);
   const panelRef = useRef(panel); panelRef.current = panel;
   const pageRef = useRef(page); pageRef.current = page;
   const openMonitorRef = useRef(openMonitor); openMonitorRef.current = openMonitor;
@@ -639,7 +739,7 @@ function App() {
     return()=>{document.removeEventListener("visibilitychange",check);if(timer)clearInterval(timer);};
   },[state.accountId,state.purchaseId,accountReady,order?.status,loadMe]);
   useEffect(()=>{
-    if(!accountReady||state.purchaseId||!localPurchase())return;
+    if(poolEmbed||!accountReady||state.purchaseId||!localPurchase())return;
     let disposed=false;
     void restorePurchase().then(profile=>{if(profile&&!disposed)update(s=>({...s,purchaseId:profile.purchase_id}));}).catch(()=>{});
     return()=>{disposed=true;};
@@ -1212,9 +1312,14 @@ function App() {
       <p className="muted">{t("appPurchaseLink")}</p>
     </>}
   </div>;
+  const webPages: Exclude<Page, "settings">[] = ["market", "trade", "workers", "pools", ...(fromApp ? [] : ["miners"] as const), "calculator", "wallet", "alerts", "app"];
+  const openPage = (p: Exclude<Page, "settings">) => { if (p === "pools" && costRoute) location.hash = poolTabHref(poolTab); else setPage(p); };
+  const selectPoolTab = (next: PoolTab) => { setPoolTab(next); window.history.replaceState(null, "", `/${keptSearch()}${poolTabHref(next)}`); };
+  const navIcon = (p: Exclude<Page, "settings">) => p === "trade" ? <TabIcon name="trade" /> : <Icon name={p} />;
   return (
-    <div className={ANDROID ? "app android-app" : "app"}>
-      <aside className="sidebar">
+    <div className={poolEmbed ? "app embed-pools" : ANDROID ? "app android-app" : "app"}>
+      {!poolEmbed && <aside className="sidebar">
+        {!ANDROID && <button type="button" className="nav-menu-button" aria-label={t("menu")} title={t("menu")} aria-haspopup="dialog" aria-expanded={navOpen} aria-controls="nav-drawer" onClick={() => setNavOpen(true)}><Icon name="menu" /></button>}
         {!ANDROID && <a className="brand" href="/" aria-label="Pearl Hub">
           <img src="/icon-192.png?v=pearl-light" alt="" width="44" height="44" />
           <span className="brand-copy">
@@ -1228,27 +1333,16 @@ function App() {
               <span className="nav-icon"><TabIcon name={item.icon} /></span>
               <span className="nav-label" aria-hidden="true"><span className="nav-label-full">{item.label}</span><span className="nav-label-short">{item.label}</span></span>
             </button>
-          )) : (
-            [
-              "market",
-              "trade",
-              "workers",
-              "pools",
-              "calculator",
-              "wallet",
-              "alerts",
-              "app",
-            ] as Exclude<Page, "settings">[]
-          ).map((p) => (
+          )) : webPages.map((p) => (
             <button
               key={p}
               className={page === p ? "nav-item active" : "nav-item"}
               aria-label={t(p)}
               title={t(p)}
-              onClick={() => { if (p === "pools" && costRoute) location.hash = "pools"; else setPage(p); }}
+              onClick={() => openPage(p)}
             >
               <span className="nav-icon">
-                {p === "trade" ? <TabIcon name="trade" /> : <Icon name={p} />}
+                {navIcon(p)}
               </span>
               <span className="nav-label" aria-hidden="true">
                 <span className="nav-label-full">{t(p)}</span>
@@ -1266,22 +1360,41 @@ function App() {
             </button>
           </div>
         </div>}
-      </aside>
+      </aside>}
+      {!ANDROID && !poolEmbed && <dialog id="nav-drawer" ref={navDrawer} className="nav-drawer" aria-label={t("menu")}
+        onCancel={(e) => { e.preventDefault(); setNavOpen(false); }}
+        onClose={() => setNavOpen(false)}
+        onClick={(e) => { if (e.target === navDrawer.current) setNavOpen(false); }}>
+        <div className="nav-drawer-head">
+          <span className="nav-drawer-brand"><img src="/icon-192.png?v=pearl-light" alt="" width="32" height="32" />Pearl Hub</span>
+          <button type="button" className="nav-drawer-close" aria-label={t("close")} title={t("close")} onClick={() => setNavOpen(false)}><Icon name="close" /></button>
+        </div>
+        <nav>
+          {webPages.map((p) => (
+            <button key={p} type="button" className={page === p ? "nav-drawer-item active" : "nav-drawer-item"} aria-current={page === p ? "page" : undefined}
+              onClick={() => { setNavOpen(false); openPage(p); }}>
+              <span className="nav-icon">{navIcon(p)}</span>
+              <span>{t(p)}</span>
+              {p === "alerts" && <small>PRO</small>}
+            </button>
+          ))}
+        </nav>
+      </dialog>}
       {ANDROID && <WalletFrame frame={walletFrame} visible={page === "wallet"} title={a.tabWallet} />}
       <main className={page === "pools" ? costRoute ? "pool-page cost-detail-page" : "pool-page" : page === "wallet" || page === "alerts" || page === "app" || page === "settings" ? "narrow-page" : undefined} hidden={ANDROID && page === "wallet"} data-subpage={ANDROID && page === "settings" && settingsPage ? "" : undefined}>
         {ANDROID && miningPages.includes(page as MiningPage) && <div className="android-segments" role="tablist" aria-label={a.tabMining}>
           {miningPages.map((p) => <button key={p} role="tab" aria-selected={page === p} onClick={() => setPage(p)}>{p === "market" ? a.overview : p === "pools" ? a.pool : t("calculator")}</button>)}
         </div>}
         {ANDROID && page === "alerts" && <button className="android-back" onClick={() => setPage("settings")}><Icon name="chevron" />{a.tabSettings}</button>}
-        {!(ANDROID && page === "trade") && <div className="page-toolbar">
-        {page === "pools" && costRoute ? <a className="cost-back" href="#pools"><Icon name="right" />{t("poolOverview")}</a> : <header className="page-heading">
+        {!(ANDROID && page === "trade") && (!poolEmbed || !!costRoute) && <div className="page-toolbar">
+        {page === "pools" && costRoute ? <a className="cost-back" href={poolTabHref(poolTab)}><Icon name="right" />{t("poolOverview")}</a> : <header className="page-heading">
           <div>
-            <div className="page-title"><h1 className={ANDROID && (page === "pools" || page === "calculator") ? "sr-only" : undefined}>{ANDROID && page === "workers" ? a.myMonitors : ANDROID && page === "alerts" ? a.alertsTitle : t(page === "pools" ? "poolOverview" : page)}</h1>{ANDROID && miningPages.includes(page as MiningPage) && <InfoTip label={t("moreInfo")} text={a.notMining} />}{ANDROID && ["market", "pools", "calculator", "workers"].includes(page) && <button className="icon-button android-refresh" aria-label={a.refresh} title={a.refresh} disabled={manualRefresh} onClick={() => { setManualRefresh(true); void refresh().finally(() => setManualRefresh(false)); }}><Icon name="refresh" className={manualRefresh ? "spin" : undefined} /></button>}{!ANDROID && page === "alerts" && me?.pro && <span className="badge" title={t("proActive")}><Icon name="check" />{proSourceName(me.pro_src, t) ? `PRO · ${proSourceName(me.pro_src, t)}` : "PRO"}</span>}{page === "wallet" && !ANDROID && <InfoTip label={t("moreInfo")} text={t("walletNote")} />}</div>
+            <div className="page-title"><h1 className={ANDROID && (page === "pools" || page === "calculator") ? "sr-only" : undefined}>{ANDROID && page === "workers" ? a.myMonitors : ANDROID && page === "alerts" ? a.alertsTitle : t(page === "pools" ? "poolOverview" : page === "miners" ? "minersTitle" : page)}</h1>{ANDROID && miningPages.includes(page as MiningPage) && <InfoTip label={t("moreInfo")} text={a.notMining} />}{ANDROID && ["market", "pools", "calculator", "workers"].includes(page) && <button className="icon-button android-refresh" aria-label={a.refresh} title={a.refresh} disabled={manualRefresh} onClick={() => { setManualRefresh(true); void refresh().finally(() => setManualRefresh(false)); }}><Icon name="refresh" className={manualRefresh ? "spin" : undefined} /></button>}{!ANDROID && page === "alerts" && me?.pro && <span className="badge" title={t("proActive")}><Icon name="check" />{proSourceName(me.pro_src, t) ? `PRO · ${proSourceName(me.pro_src, t)}` : "PRO"}</span>}{page === "wallet" && !ANDROID && <InfoTip label={t("moreInfo")} text={t("walletNote")} />}</div>
             {/* No subtitle under the title (iOS 6a1e720): the page's own layout and controls say what it is. */}
             {page === "wallet" && !ANDROID && state.hideExtensionBanner === true && <p><button className="text-button extension-banner-show" onClick={() => update((s) => ({ ...s, hideExtensionBanner: false }))}>Pearl Hub Wallet</button></p>}
           </div>
         </header>}
-        {!ANDROID && <div className="global-actions">
+        {!ANDROID && !poolEmbed && <div className="global-actions">
           <AppearanceMenu state={state} t={t} onChange={(appearance) => update((s) => ({ ...s, ...appearance, settingsUpdated: Math.max(fresh(), s.settingsUpdated + 1) }))} />
         </div>}
         </div>}
@@ -1316,12 +1429,15 @@ function App() {
         )}
         {page === "market" && (
           <>
-            {!androidBannerHidden && (
+            {!appBannerHidden && (
               <section className="card market-banner" aria-labelledby="market-banner-title">
                 <img src="/icon-192.png?v=pearl-light" alt="" width="48" height="48" />
-                <h2 id="market-banner-title">{t("androidBannerTitle")}</h2>
-                <a className="primary market-banner-action" href={playStoreURL} target="_blank" rel="noreferrer"><Icon name="android" />{t("androidBannerAction")}</a>
-                <button className="icon-button market-banner-close" onClick={hideAndroidBanner} aria-label={t("close")} title={t("close")}><Icon name="close" /></button>
+                <h2 id="market-banner-title">{t("appBannerTitle")}</h2>
+                <div className="market-banner-actions">
+                  <a className="primary market-banner-action" href={appStoreURL} target="_blank" rel="noreferrer"><Icon name="app" />App Store</a>
+                  <a className="primary market-banner-action" href={playStoreURL} target="_blank" rel="noreferrer"><Icon name="android" />Google Play</a>
+                </div>
+                <button className="icon-button market-banner-close" onClick={hideAppBanner} aria-label={t("close")} title={t("close")}><Icon name="close" /></button>
               </section>
             )}
             <MarketData price={price.data} overview={overview.data} history={history.data} failed={price.failed || overview.failed || history.failed} t={t} lang={state.lang} money={money} refresh={refreshEpoch} live={ANDROID || state.autoRefresh !== false} />
@@ -1378,10 +1494,16 @@ function App() {
             failed={overview.failed}
             onRetry={() => void refresh()}
             t={t}
-            onUse={(r) => {
+            tab={poolTab}
+            onTab={selectPoolTab}
+            onUse={(r, fee) => {
+              if (poolEmbed) {
+                postUsePoolFee(r.name, fee, r.devFee);
+                return;
+              }
               update((s) => ({
                 ...s,
-                calculator: calculatorWithPoolFee(s.calculator, r.fee, r.devFee),
+                calculator: calculatorWithPoolFee(s.calculator, fee, r.devFee),
                 settingsUpdated: Math.max(fresh(), s.settingsUpdated + 1),
               }));
               setPage("calculator");
@@ -1389,6 +1511,9 @@ function App() {
           />
           <details className="card pool-share-reference"><summary>{t("poolHashShare")}</summary><PoolDonut data={overview.data} lang={state.lang} t={t} /></details>
         </div>)}
+        {page === "miners" && MinersPage && !fromApp && <Suspense fallback={<Skeleton label={t("loading")} kind="table" />}>
+          <MinersPage lang={state.lang} t={t} />
+        </Suspense>}
         {page === "calculator" && (
           <FleetCalculator state={state} onState={update} data={overview.data} price={price.data} fx={fx}
             incomes={Object.fromEntries(ownAddresses(state.monitors).map((addr) => [addr, incomeFor(addr)]))}
@@ -1611,7 +1736,7 @@ function App() {
           onInfo={setAndroidInfo} onAccount={() => setPanel("account")} onBuy={buy} onAlerts={() => setPage("alerts")}
           onSecurity={() => setPanel("security")} onWidgets={() => setPanel("widgets")} onWallet={() => { setPanel(null); setPage("wallet"); }}
           trade={{ guideTitle: a.tradeGuide, render: (p) => TradeSettings && <Suspense fallback={<Skeleton label={t("loading")} />}><TradeSettings lang={state.lang} page={p} onGuide={() => { setSettingsPage("tradeGuide"); window.scrollTo(0, 0); }} onFillKeys={() => { setSettingsPage("trade"); window.scrollTo(0, 0); }} /></Suspense> }} />}
-        {!ANDROID && <footer className="main-foot">
+        {!ANDROID && !poolEmbed && <footer className="main-foot">
           <span>Pearl Hub</span>
           <div className="main-foot-links">
             <button className="main-foot-link" onClick={() => setPanel("security")}>
@@ -1634,7 +1759,7 @@ function App() {
           </button>
         </div>
       )}
-      <dialog
+      {!poolEmbed && <dialog
         ref={dialog}
         className={panel === "txlookup" ? "tx-dialog" : panel === "appqr" || panel === "walletqr" ? "app-qr-dialog" : panel === "settings" || panel === "security" || panel === "extension" ? "settings-dialog" : panel === "account" || panel === "restore" ? "account-dialog" : panel === "payment" ? "payment-dialog" : undefined}
         onCancel={() => setPanel(null)}
@@ -1877,7 +2002,7 @@ function App() {
             </>
           )}
         </div>
-      </dialog>
+      </dialog>}
     </div>
   );
 }

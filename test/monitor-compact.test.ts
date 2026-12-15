@@ -77,11 +77,12 @@ test("一览: the layout is this browser's choice — cards by default, kept loc
   assert.equal(readStore().monitorLayout, undefined);
 });
 
-test("一览: every pool has a logo in public/pools, light and, where the app has one, dark; a delisted pool's is gone", async () => {
+test("一览: every pool has a logo in public/pools, light and, where the app has one, dark; a delisted pool's tile hides its", async () => {
   const { existsSync, readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
   assert.deepEqual(pools.filter((p: string) => !monitorPools.includes(p)), ["PearlHash"]);
-  assert.ok(!existsSync(new URL("../public/pools/pearlhash.png", import.meta.url)) && !css.includes("pool-icon-pearlhash"));
+  // PearlHash's logo stays for the owner's delisted view of the pool list; its monitor tile hides it.
+  assert.ok(existsSync(new URL("../public/pools/pearlhash.png", import.meta.url)) && css.includes(".pool-icon-gone { visibility: hidden; }"));
   for (const pool of monitorPools) {
     const slug = poolSlug(pool);
     assert.ok(existsSync(new URL(`../public/pools/${slug}.png`, import.meta.url)), pool);

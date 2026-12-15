@@ -9,6 +9,7 @@ import {
   marketPriceCap, orderJSON, parseSlippage, slippageFraction, slippageNumber, worstPrice, rollingChange, ruleMessage, ruleProblem, sha256, signedPercent, timestamp, traceIP, unknownKey, UNKNOWN_KEY, withdrawFee, withdrawState, type Network, type Order, type Tr,
 } from "../src/safetrade.ts";
 import { segwitAddress } from "../src/rawtx.ts";
+import { withdrawalMessage } from "../src/withdraw-errors.ts";
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const tr: Tr = (key, ...args) => key.replace(/\{(\d)\}/g, (_, i) => String(args[Number(i)]));
@@ -286,4 +287,22 @@ test("worstPrice is the farthest level a market order reaches", () => {
   assert.equal(worstPrice(6000, levels), 1.49);
   assert.equal(worstPrice(1_000_000, levels), null);
   assert.equal(worstPrice(0, levels), null);
+});
+
+test("withdraw failures: plain network / reply lines, address_not_found, and a refused status without its raw body (iOS withdrawalMessage)", () => {
+  const notFound = { kind: "http", status: 422, body: JSON.stringify({ errors: ["account.withdraw.address_not_found"] }) } as const;
+  assert.equal(keyMessage("account.withdraw.address_not_found", tr), "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。");
+  assert.equal(keyMessage("account.beneficiary.address_not_found", tr), keyMessage("account.withdraw.address_not_found", tr));
+  assert.equal(withdrawalMessage(notFound, tr, "safetrade"), keyMessage("account.withdraw.address_not_found", tr));
+  for (const ex of ["safetrade", "gate"] as const) {
+    assert.equal(withdrawalMessage({ kind: "unreached" }, tr, ex), "网络连接失败，请检查网络后重试。");
+    assert.equal(withdrawalMessage({ kind: "failed", code: "TypeError: Failed to fetch" }, tr, ex), "网络连接失败，请检查网络后重试。");
+    assert.equal(withdrawalMessage({ kind: "decode", detail: "Unexpected token <" }, tr, ex), "无法读取交易所返回的信息，请稍后再试。");
+  }
+  assert.equal(withdrawalMessage({ kind: "http", status: 500, body: "<html>oops</html>" }, tr, "safetrade"), "SafeTrade 拒绝了这个请求（HTTP 500）");
+  assert.equal(withdrawalMessage({ kind: "http", status: 502, body: "" }, tr, "gate"), "Gate 拒绝了这个请求（HTTP 502）");
+  // A known reason passes through as it was.
+  assert.equal(withdrawalMessage({ kind: "http", status: 422, body: JSON.stringify({ errors: ["account.withdraw.insufficient_balance"] }) }, tr, "safetrade"), "SafeTrade 可用余额不足");
+  assert.equal(withdrawalMessage({ kind: "http", status: 400, body: JSON.stringify({ label: "BALANCE_NOT_ENOUGH" }) }, tr, "gate"), "Gate 可用余额不足");
+  assert.equal(withdrawalMessage({ kind: "device", code: "canceled" }, tr, "safetrade"), "身份验证未通过，已取消提现");
 });

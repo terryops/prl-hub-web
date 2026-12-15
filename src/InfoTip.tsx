@@ -56,6 +56,9 @@ export const InfoMark = () => <svg className="icon" viewBox="0 0 512 512" aria-h
 /** The ! glyph (Ionicons alert-circle-outline), matching InfoMark's 512×512 stroke geometry for Real Cost warnings. */
 export const WarnMark = () => <svg className="icon warn-mark" viewBox="0 0 512 512" aria-hidden="true"><path d="M448 256c0-106-86-192-192-192S64 150 64 256s86 192 192 192 192-86 192-192Z" fill="none" stroke="currentColor" strokeMiterlimit="10" strokeWidth="32" /><path d="M250.26 166.05 256 288l5.73-121.95a5.74 5.74 0 0 0-5.79-6h0a5.74 5.74 0 0 0-5.68 6Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="32" /><path fill="currentColor" d="M256 367.91a20 20 0 1 1 20-20 20 20 0 0 1-20 20Z" /></svg>;
 
+/** The ? glyph (Ionicons help-circle-outline), matching InfoMark's 512×512 stroke geometry. */
+export const QuestionMark = () => <svg className="icon" viewBox="0 0 512 512" aria-hidden="true"><path d="M448 256c0-106-86-192-192-192S64 150 64 256s86 192 192 192 192-86 192-192Z" fill="none" stroke="currentColor" strokeMiterlimit="10" strokeWidth="32" /><path d="M200 202.29s.84-17.5 19.57-32.57C230.68 160.77 244 158.18 256 158c10.93-.14 20.69 1.67 26.53 4.45 10 4.76 29.47 16.38 29.47 41.09 0 26-17 37.81-36.37 50.8S251 281.43 251 296" fill="none" stroke="currentColor" strokeLinecap="round" strokeMiterlimit="10" strokeWidth="28" /><circle cx="250" cy="348" r="20" fill="currentColor" /></svg>;
+
 /** iOS PearlInfoTip: a small ⓘ beside what it explains, holding the sentence that would otherwise sit on the
  * page. Tap (or hover / focus with a mouse) shows it in a bubble. `label` names the button for screen readers;
  * the text is its description. Consequences of an irreversible action stay on the page, never in here. */

@@ -1,0 +1,92 @@
+.miners-page { max-width: 1040px; font-variant-numeric: tabular-nums; --miners-best-bg: color-mix(in srgb, var(--green) 7%, var(--surface)); --miners-best-line: color-mix(in srgb, var(--green) 24%, var(--surface)); }
+.miners-page a { color: var(--blue-text); text-decoration: none; }
+.miners-page a:hover { text-decoration: underline; }
+.miners-page small { color: var(--muted); font-size: var(--font-12); font-weight: 400; }
+.miners-page .card { margin-bottom: 16px; }
+
+/* The card and the ranking */
+.miners-rank { padding: 0; overflow: hidden; }
+.miners-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.miners-pick-card { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: var(--font-13); font-weight: 600; }
+.miners-pick-card select { font: inherit; font-size: var(--font-16); font-weight: 650; color: var(--text); background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; max-width: 62vw; }
+.miners-pick-card .skeleton { width: 140px; height: 38px; margin: 0; }
+.miners-pick-rate { display: inline-flex; align-items: baseline; gap: 5px; color: var(--muted); font-size: var(--font-14); }
+.miners-pick-rate b { font-size: var(--font-28); font-weight: 700; color: var(--text); letter-spacing: -.02em; line-height: 1; }
+.miners-pick-rate small { margin-left: 8px; }
+.miners-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.miners-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.miners-name > a:first-child { font-weight: 650; font-size: var(--font-16); }
+.miners-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; color: var(--muted); font-size: var(--font-12); }
+.miners-meta .skeleton { width: 64px; height: 14px; margin: 0; }
+.miners-vendor { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--text); }
+.miners-vendor::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--v); }
+.miners-v-nvidia { --v: #76b900; }
+.miners-v-amd { --v: #e8412c; }
+.miners-v-intel { --v: #0071c5; }
+.miners-ver { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 600; white-space: nowrap; }
+
+/* One tile per measured program, best first; untested programs as small dashed tiles with their fee */
+.miners-sec { padding: 4px 22px 18px; }
+.miners-sec + .miners-sec { border-top: 1px solid var(--line); }
+.miners-label { display: flex; align-items: center; gap: 5px; margin: 14px 0 12px; color: var(--muted); font-size: var(--font-13); font-weight: 600; }
+.miners-label small { margin-right: 2px; }
+.miners-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.miners-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.miners-tile > .miners-name { padding-right: 30px; }
+.miners-tile.best { background: var(--miners-best-bg); border-color: var(--miners-best-line); }
+.miners-no { position: absolute; top: 14px; right: 14px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--muted); font-size: var(--font-12); font-weight: 700; }
+.miners-tile.best .miners-no { background: var(--green); color: var(--surface); }
+.miners-tile-net { margin-top: 4px; color: var(--muted); font-size: var(--font-13); }
+.miners-tile-net b { margin-right: 3px; color: var(--text); font-size: 32px; font-weight: 750; letter-spacing: -.02em; line-height: 1; }
+.miners-tile.best .miners-tile-net b { color: var(--green); }
+.miners-tile-calc { color: var(--muted); font-size: var(--font-13); }
+/* A program with its own pool switches its tile between that pool and any other; a narrow tile wraps the labels. */
+.segments.miners-pools { display: grid; grid-template-columns: repeat(2, auto); margin: 0; }
+.segments.miners-pools button { min-width: 0; padding: 3px 9px; line-height: 1.2; text-align: center; }
+.miners-minis { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.miners-minis .miners-tile { flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-style: dashed; background: transparent; }
+.miners-minis .miners-name > a:first-child { font-size: var(--font-14); }
+.miners-tile-fee { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; text-align: right; font-size: var(--font-16); }
+.miners-tile-fee b { font-weight: 600; }
+.miners-tile-fee .zero { color: var(--green); }
+
+/* Every card's hashrate */
+.miners-section { padding: 8px 20px 14px; }
+.miners-head { display: flex; align-items: center; gap: 6px; margin: 10px 0 8px; }
+.miners-head h2 { margin: 0; font-size: var(--font-16); }
+.miners-head-unit { margin-left: auto; color: var(--muted); font-size: var(--font-12); }
+.miners-rates { columns: 2; column-gap: 40px; }
+.miners-rate { display: grid; width: calc(100% + 16px); break-inside: avoid; grid-template-columns: minmax(120px, 42%) 1fr 56px; align-items: center; gap: 12px; padding: 7px 8px; margin: 0 -8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: var(--font-13); color: var(--text); text-align: left; cursor: pointer; }
+.miners-rate:hover { background: var(--hover); }
+.miners-rate[aria-pressed="true"] { background: var(--selected); }
+.miners-rate b { text-align: right; font-weight: 600; }
+.miners-rate-model { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.miners-rate-track { height: 8px; }
+.miners-rate-track span { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--blue); }
+.miners-rate[aria-pressed="true"] .miners-rate-track span { background: var(--green); }
+
+/* Same-card tests */
+.miners-bench { display: grid; grid-template-columns: 130px 1fr 1fr; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+.miners-bench-gpu { display: flex; flex-direction: column; }
+.miners-bench-run { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 10px; border-radius: 8px; background: var(--soft); font-size: var(--font-13); }
+.miners-bench-run.best { background: color-mix(in srgb, var(--green) 10%, transparent); }
+.miners-bench-run small { margin-left: 6px; }
+.miners-bench-net { white-space: nowrap; }
+.miners-bench-net b { font-weight: 650; }
+.miners-bench-run.best .miners-bench-net b { color: var(--green); }
+
+@media (max-width: 640px) {
+  .miners-pick { padding: 14px 12px; }
+  .miners-pick-rate b { font-size: var(--font-20); }
+  .miners-sec { padding: 2px 12px 14px; }
+  .miners-tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .miners-tile { padding: 12px; }
+  .miners-tile-net b { font-size: 24px; }
+  .miners-minis { grid-template-columns: 1fr; }
+  .miners-name > a:first-child { font-size: var(--font-14); }
+  .miners-section { padding: 6px 12px 10px; }
+  .miners-rates { columns: 1; }
+  .miners-rate { grid-template-columns: 128px 1fr 48px; gap: 10px; }
+  .miners-bench { grid-template-columns: 1fr; gap: 6px; }
+  .miners-bench-gpu { flex-direction: row; align-items: baseline; gap: 8px; }
+}

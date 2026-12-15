@@ -291,9 +291,10 @@ test("pool comparison shows take-home yield: PPS pools quoted alike differ by Re
   // The hover title shows how the figure was reached.
   assert.ok(table.includes('title="100 × (1 − 6%) = 94 PRL/PH·day"'));
   assert.ok(table.includes('title="97 × (1 − 1%) = 96.03 PRL/PH·day"'));
-  // The green mark goes to the best measured take-home yield: Hero's 0% fee beats Pearl's higher gross.
-  assert.equal((table.match(/pool-top-yield/g) || []).length, 1);
-  assert.match(table, /class=" pool-top-yield" title="96.3 × \(1 − 0%\) = 96.3 PRL\/PH·day">96.3 PRL</);
+  // On the All tab, both the best measured PPS (F2Pool 96.5) and the best trustworthy PPLNS (Hero 96.3) get the green mark.
+  assert.equal((table.match(/pool-top-yield/g) || []).length, 2);
+  assert.match(table, /class=" pool-top-yield" title="100 × \(1 − 3\.5%\) = 96\.5 PRL\/PH·day">≈96\.5 PRL</);
+  assert.match(table, /class=" pool-top-yield" title="96\.3 × \(1 − 0%\) = 96\.3 PRL\/PH·day">96\.3 PRL</);
   for (const k of ["poolYieldBasis", "comparisonExplanation", "ppsExplanation"]) assert.ok(html.includes(t(k).replace(/'/g, "&#x27;")), k);
 });
 
@@ -375,7 +376,8 @@ test("cost pages: one heading, the figure, then how it is worked out, how to che
       assert.ok(html.includes(`<h2>${heading}</h2>`), `${slug}:${scheme}:${heading}`);
     for (const gone of ["evidence.zip", "verify.py", "证据覆盖", "Evidence coverage", "1.40%", "cost-toc"])
       assert.ok(!html.includes(gone), `${slug}:${scheme}:${gone}`);
-    if (slug === "peryn") assert.match(html, /tier=standard" aria-current="page"/);
+    // Peryn's tier switch comes only with the owner's tiers (real-cost-details.test.ts), never from the page alone.
+    if (slug === "peryn") assert.ok(!html.includes("tier="), html);
   }
 });
 

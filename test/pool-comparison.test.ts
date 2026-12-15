@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sortPools, poolSparkline, poolPayouts, realCostPeriods, hasPpsRealCost, ppsWindowEnd, weekLuck, estimatedYield, yieldTrustworthy, netPerPH, payoutCost, netYield, bestYield, rankedYield, orphanRate, schemeFamily, poolsByScheme, ownApiMissing, mergeBonus, minerReport, realFeePending, shareYield, percentRange, realCostParts, realCostWarn, realFeeTiers, realCostFewBlocks, REAL_COST_MIN_BLOCKS } from "../src/pool-comparison.ts";
+import { sortPools, poolSparkline, poolPayouts, realCostPeriods, hasPpsRealCost, ppsWindowEnd, weekLuck, estimatedYield, yieldTrustworthy, netPerPH, payoutCost, netYield, bestYield, rankedYield, orphanRate, schemeFamily, poolsByScheme, ownApiMissing, mergeBonus, minerReport, realFeePending, shareYield, percentRange, realCostParts, realCostWarn, realFeeTiers, realCostFewBlocks, realCostLongSpan, REAL_COST_MIN_BLOCKS } from "../src/pool-comparison.ts";
 import type { PoolPayout } from "../src/types.ts";
 import type { PoolOverview } from "../src/types.ts";
 
@@ -239,17 +239,23 @@ test("share yield: a part between 0 and 1, and only beside a Real Cost figure", 
   assert.equal(shareYield(payout(.915, Number.NaN)), null);
   for (const bad of [undefined, null, 0, 1, 1.2, -.5, "0.915", Number.NaN]) assert.equal(shareYield(payout(bad)), null, String(bad));
 });
-test("Real Cost parts: fee, the week's orphans and the rest, at 2 decimals, adding up to the figure (PF on 2026-11-02)", () => {
+test("Real Cost parts: fee, multiplicative same-window orphans and the rest, at 2 decimals, adding up to the figure (PF on 2026-11-02)", () => {
   const week = { start: 1000, end: 1000 + 7 * 86400 };
   const row = (orphans: unknown, extra = {}) => ({ id: "p", name: "Pearl Fortune", pps: false, solo: false, orphans, ...extra }) as PoolOverview;
-  const pay = (scheme: string | null, realFeePercent: unknown, fee: unknown = 2, solo = false) =>
-    ({ scheme, fee, grossPerPH: 13, realFeePercent, estimated: true, solo }) as PoolPayout;
+  const pay = (scheme: string | null, realFeePercent: unknown, fee: unknown = 2, solo = false, extra = {}) =>
+    ({ scheme, fee, grossPerPH: 13, realFeePercent, estimated: true, solo, ...extra }) as PoolPayout;
   const live = row({ ...week, blocks: 322, orphans: 4, source: "chain" });
-  assert.deepEqual(realCostParts(live, pay("PPLNS", 3.470538202021678)), { fee: 2, orphans: { percent: 1.24, orphans: 4, blocks: 322 }, other: 0.23, total: 3.47 });
+  // Multiplicative fallback: (1 - 0.02) * (4/322 * 100) = 1.2174% -> 1.22%, other = 3.47 - 2 - 1.22 = 0.25%.
+  assert.deepEqual(realCostParts(live, pay("PPLNS", 3.470538202021678)), { fee: 2, orphans: { percent: 1.22, orphans: 4, blocks: 322 }, other: 0.25, total: 3.47 });
+  // Server-sent same-window realFeeBreakdown overrides 7-day row.orphans (e.g. Jetski 30-day window).
+  const jetski = row({ ...week, blocks: 25, orphans: 0, source: "pool" }, { id: "https://pearl.jetskipool.ai/", name: "Jetski" });
+  const breakdown = { feePercent: 1, orphans: 3, blocks: 140, orphanPercent: 0.99 * (3 / 140) * 100, otherPercent: 0.5, totalPercent: 1 + 0.99 * (3 / 140) * 100 + 0.5, days: 30 };
+  assert.deepEqual(realCostParts(jetski, pay("PPLNS", breakdown.totalPercent, 1, false, { realFeeBreakdown: breakdown })),
+    { fee: 1, orphans: { percent: 2.12, orphans: 3, blocks: 140 }, other: 0.5, total: 3.62 });
   // No orphan count: the rest is everything past the fee.
   assert.deepEqual(realCostParts(row(null), pay("PROP", 3.470538202021678)), { fee: 2, orphans: null, other: 1.47, total: 3.47 });
   // The rest can be negative, and an even split reads 0, never -0.
-  assert.equal(realCostParts(row({ ...week, blocks: 100, orphans: 1 }), pay("PROP", .5, 1))!.other, -1.5);
+  assert.equal(realCostParts(row({ ...week, blocks: 100, orphans: 1 }), pay("PROP", .5, 1))!.other, -1.49);
   assert.ok(Object.is(realCostParts(row(null), pay("PROP", 1.001, 1))!.other, 0));
   // A PPS settlement has no parts, nor SOLO, nor a payout without a figure or a fee; an unnamed scheme follows its row.
   for (const [r, p] of [[live, pay("PPS", 3)], [live, pay("PPS+", 3)], [row(null, { pps: true }), pay(null, 3)], [live, pay("SOLO", 3, 1, true)],
@@ -293,6 +299,10 @@ test("Real Cost too few blocks: a PPLNS / PROP dash whose week is worth under 10
   // Jetski, 2026-11-03: 7-day luck window worth 47.8 blocks, no figure.
   assert.equal(realCostFewBlocks(row(47.82405635451607), pay("PPLNS")), 47.82405635451607);
   assert.equal(realCostFewBlocks(row(3.8), pay("PROP")), 3.8);
+  // Jetski's and Pearlhash.io's windows grow up to 30 days (their bubbles say so); AlphaPool's does not.
+  assert.equal(realCostLongSpan({ ...row(38), id: "https://pearl.jetskipool.ai/" }), true);
+  assert.equal(realCostLongSpan({ ...row(38), id: "https://pearlhash.io/" }), true);
+  assert.equal(realCostLongSpan({ ...row(1.9), id: "https://pearl.alphapool.tech/" }), false);
   assert.equal(REAL_COST_MIN_BLOCKS, 100);
   // A figure, a held-back date, a big enough week, no week, PPS, SOLO or an unnamed scheme: something else explains it.
   for (const [r, p] of [[row(47.8), pay("PPLNS", 1)], [row(47.8), pay("PPLNS", null, { realFeePending: "2026-11-05" })],
@@ -310,5 +320,7 @@ test("Real Cost warning mark: negative figures, Peryn and F2Pool carry orange wa
   assert.equal(realCostWarn(pool("https://pearl.herominers.com/", "HeroMiners"), payout("PROP", 0, 80, 4.28)), null);
   assert.equal(realCostWarn(pool("https://pearlfortune.org/", "Pearl Fortune"), payout("PPLNS", 2, 80, 2.4)), null);
   assert.equal(realCostWarn(pool("https://peryn.ai/", "Peryn"), payout("PPLNS", 1, 80, null)), null);
+  assert.equal(realCostWarn(pool("https://peryn.ai/", "Peryn"), payout("PPLNS", 1, 80, 1.4)), null);
+  assert.equal(realCostWarn(pool("https://peryn.ai/", "Peryn"), payout("PPLNS", 1, 80, -0.3)), "negative");
   assert.equal(realCostWarn(pool("https://peryn.ai/solo", "Peryn SOLO", true), payout("SOLO", 1, 80, 5.95, true)), null);
 });

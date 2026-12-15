@@ -137,6 +137,9 @@ test("GPU references: the bundled copy is the app's gpus.json, and the served ta
   assert.deepEqual(copy, shared);
   assert.equal(copy.gpus.length, 27);
   assert.ok(validCatalog(copy));
+  // A first visit's calculator shows the table's RTX 4090, as picking it would.
+  const g4090 = copy.gpus.find((g: { name: string }) => g.name === "RTX 4090");
+  assert.deepEqual((({ gpu, th, watts, hardware }) => ({ gpu, th, watts, hardware }))(calculatorDefaults()), { gpu: g4090.name, th: g4090.th, watts: g4090.watts, hardware: g4090.price });
   const at = (updated: string, th: number) => ({ updated, gpus: [{ name: "RTX 5090", th, watts: 525, price: 2200, rentDefault: 120 }] });
   const fallback = at("2026-10-14", 1);
   assert.equal(newest(at("2026-10-01", 2), fallback).gpus[0].th, 1);

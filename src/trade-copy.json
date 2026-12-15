@@ -346,7 +346,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "Enable “Spot → Read and Write” (or “Read Only” just to view balances) and “Wallet → Read Only” (required for deposit addresses, withdrawal fees, and saved addresses). Enable “Withdraw → Read and Write” only if needed; keep Futures, Margin, and all other permissions off.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "Enabling only Spot + Withdraw without “Wallet → Read Only” prevents the Deposit and Withdraw pages from loading addresses and network fees. For API withdrawals, Gate also requires the destination address to be whitelisted on Gate beforehand (or used once manually).",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate refused the deposit address request: please enable “Wallet → Read Only” for this key in Gate API Management.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Destination address is not in your Gate withdrawal whitelist. Please add and verify this address on the Gate website first."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Destination address is not in your Gate withdrawal whitelist. Please add and verify this address on the Gate website first.",
+    "比 {0} 高 {1}": "Above {0} by {1}",
+    "比 {0} 低 {1}": "Below {0} by {1}",
+    "获取验证码失败": "Couldn't Get Verification Code",
+    "提现失败": "Withdrawal Failed",
+    "知道了": "Got it",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade couldn't find this withdrawal address. Check the receiving address and network, or look it up in your SafeTrade address book.",
+    "网络连接失败，请检查网络后重试。": "Couldn't connect. Check your internet connection and try again.",
+    "无法读取交易所返回的信息，请稍后再试。": "Couldn't read the exchange's response. Try again later."
   },
   "ru": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (≈ {1} USDT)",
@@ -695,7 +703,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "Включите «Спот → Чтение и запись» (или «Только чтение» для просмотра баланса) и «Кошелёк → Только чтение» (обязательно для адресов депозита, комиссий вывода и адресной книги). «Вывод → Чтение и запись» включайте только при необходимости; фьючерсы, маржу и остальное оставьте выключенными.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "Если включить только «Спот + Вывод» без «Кошелёк → Только чтение», страницы депозита и вывода не смогут загрузить адреса и комиссии сетей. Кроме того, для вывода через API адрес получателя должен быть заранее в белом списке на Gate (или использован вручную).",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate отклонил запрос адреса депозита: включите для этого ключа право «Кошелёк → Только чтение» в разделе «Управление API» на Gate.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Адрес получателя не добавлен в белый список вывода Gate. Сначала добавьте и подтвердите этот адрес на сайте Gate."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Адрес получателя не добавлен в белый список вывода Gate. Сначала добавьте и подтвердите этот адрес на сайте Gate.",
+    "比 {0} 高 {1}": "Выше {0} на {1}",
+    "比 {0} 低 {1}": "Ниже {0} на {1}",
+    "获取验证码失败": "Не удалось получить код подтверждения",
+    "提现失败": "Не удалось вывести средства",
+    "知道了": "Понятно",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade не нашла этот адрес для вывода. Проверьте адрес получателя и сеть или найдите адрес в адресной книге SafeTrade.",
+    "网络连接失败，请检查网络后重试。": "Не удалось подключиться. Проверьте подключение к Интернету и повторите попытку.",
+    "无法读取交易所返回的信息，请稍后再试。": "Не удалось прочитать ответ биржи. Попробуйте позже."
   },
   "zh-Hant": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT（約 {1} USDT）",
@@ -1044,7 +1060,15 @@
     "高": "高",
     "Gate 提示：{0}": "Gate 提示：{0}",
     "交易所": "交易所",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "收款地址不在 Gate 提幣白名單中。請先到 Gate 網站將該地址加入白名單並完成驗證。"
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "收款地址不在 Gate 提幣白名單中。請先到 Gate 網站將該地址加入白名單並完成驗證。",
+    "比 {0} 高 {1}": "比 {0} 高 {1}",
+    "比 {0} 低 {1}": "比 {0} 低 {1}",
+    "获取验证码失败": "取得驗證碼失敗",
+    "提现失败": "提現失敗",
+    "知道了": "知道了",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade 找不到這個提現地址。請核對收款地址和網路，或到 SafeTrade 地址簿檢查該地址。",
+    "网络连接失败，请检查网络后重试。": "網路連線失敗，請檢查網路後再試。",
+    "无法读取交易所返回的信息，请稍后再试。": "無法讀取交易所傳回的資訊，請稍後再試。"
   },
   "vi": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (khoảng {1} USDT)",
@@ -1393,7 +1417,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "Bật «Spot → Đọc và ghi» (hoặc «Chỉ đọc» nếu chỉ xem số dư) và «Ví → Chỉ đọc» (bắt buộc để lấy địa chỉ nạp, phí rút và sổ địa chỉ). Chỉ bật «Rút tiền → Đọc và ghi» khi cần rút; tắt toàn bộ hợp đồng, ký quỹ và các mục khác.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "Nếu chỉ bật Spot + Rút tiền mà bỏ qua «Ví → Chỉ đọc», trang Nạp và Rút sẽ không tải được địa chỉ và phí mạng. Khi rút qua API, Gate cũng yêu cầu địa chỉ nhận phải có sẵn trong danh sách trắng trên Gate (hoặc đã từng rút thủ công).",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate từ chối yêu cầu lấy địa chỉ nạp: vui lòng bật quyền «Ví → Chỉ đọc» cho khóa này trong mục «Quản lý API» trên Gate.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Địa chỉ nhận chưa có trong danh sách trắng rút tiền trên Gate. Vui lòng thêm và xác minh địa chỉ này trên trang web Gate trước."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Địa chỉ nhận chưa có trong danh sách trắng rút tiền trên Gate. Vui lòng thêm và xác minh địa chỉ này trên trang web Gate trước.",
+    "比 {0} 高 {1}": "Cao hơn {0} {1}",
+    "比 {0} 低 {1}": "Thấp hơn {0} {1}",
+    "获取验证码失败": "Không lấy được mã xác minh",
+    "提现失败": "Rút tiền thất bại",
+    "知道了": "Đã hiểu",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade không tìm thấy địa chỉ rút tiền này. Hãy kiểm tra địa chỉ nhận và mạng hoặc tìm địa chỉ đó trong sổ địa chỉ SafeTrade.",
+    "网络连接失败，请检查网络后重试。": "Không thể kết nối. Hãy kiểm tra kết nối Internet rồi thử lại.",
+    "无法读取交易所返回的信息，请稍后再试。": "Không đọc được phản hồi của sàn giao dịch. Vui lòng thử lại sau."
   },
   "id": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (~{1} USDT)",
@@ -1742,7 +1774,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "Aktifkan «Spot → Baca dan Tulis» (atau «Baca Saja» hanya untuk cek saldo) serta «Dompet → Baca Saja» (wajib untuk alamat deposit, biaya penarikan, dan buku alamat). Aktifkan «Penarikan → Baca dan Tulis» hanya bila perlu; biarkan futures, margin, dan lainnya tetap mati.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "Mengaktifkan Spot + Penarikan saja tanpa «Dompet → Baca Saja» akan membuat halaman Deposit dan Penarikan gagal memuat alamat serta biaya jaringan. Untuk penarikan API, alamat tujuan juga wajib sudah masuk whitelist penarikan Gate (atau pernah ditarik manual).",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate menolak permintaan alamat deposit: aktifkan izin «Dompet → Baca Saja» untuk kunci ini di «Manajemen API» Gate.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Alamat tujuan belum ada di daftar putih penarikan Gate Anda. Tambahkan dan verifikasi alamat ini terlebih dahulu di situs web Gate."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Alamat tujuan belum ada di daftar putih penarikan Gate Anda. Tambahkan dan verifikasi alamat ini terlebih dahulu di situs web Gate.",
+    "比 {0} 高 {1}": "Di atas {0} sebesar {1}",
+    "比 {0} 低 {1}": "Di bawah {0} sebesar {1}",
+    "获取验证码失败": "Gagal Mendapatkan Kode Verifikasi",
+    "提现失败": "Penarikan Gagal",
+    "知道了": "Mengerti",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade tidak menemukan alamat penarikan ini. Periksa alamat penerima dan jaringannya, atau cari alamat itu di buku alamat SafeTrade.",
+    "网络连接失败，请检查网络后重试。": "Gagal terhubung. Periksa koneksi internet Anda dan coba lagi.",
+    "无法读取交易所返回的信息，请稍后再试。": "Respons bursa tidak dapat dibaca. Coba lagi nanti."
   },
   "es": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (~{1} USDT)",
@@ -2091,7 +2131,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "Activa «Spot → Lectura y escritura» (o «Solo lectura» para ver saldos) y «Wallet → Solo lectura» (imprescindible para direcciones de depósito, comisiones de retiro y libreta de direcciones). Activa «Withdraw → Lectura y escritura» solo si vas a retirar; deja futuros, margen y el resto desactivados.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "Activar solo Spot + Withdraw sin «Wallet → Solo lectura» impide que las páginas de Depósito y Retiro carguen direcciones y comisiones. Además, para retiros por API, Gate exige que la dirección de destino esté en la lista blanca de Gate (o usada manualmente antes).",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate rechazó la consulta de dirección de depósito: activa el permiso «Wallet → Solo lectura» para esta clave en «Gestión de API» de Gate.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "La dirección de destino no está en tu lista blanca de retiro de Gate. Primero agrégala y verifícala en el sitio web de Gate."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "La dirección de destino no está en tu lista blanca de retiro de Gate. Primero agrégala y verifícala en el sitio web de Gate.",
+    "比 {0} 高 {1}": "Por encima de {0} en un {1}",
+    "比 {0} 低 {1}": "Por debajo de {0} en un {1}",
+    "获取验证码失败": "No se pudo obtener el código de verificación",
+    "提现失败": "No se pudo retirar",
+    "知道了": "Entendido",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade no encontró esta dirección de retiro. Comprueba la dirección de destino y la red, o búscala en la libreta de direcciones de SafeTrade.",
+    "网络连接失败，请检查网络后重试。": "Error de conexión. Comprueba tu conexión a Internet e inténtalo de nuevo.",
+    "无法读取交易所返回的信息，请稍后再试。": "No se pudo leer la respuesta del exchange. Inténtalo más tarde."
   },
   "pt-BR": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (~{1} USDT)",
@@ -2440,7 +2488,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "Ative «Spot → Leitura e gravação» (ou «Somente leitura» apenas para ver saldos) e «Wallet → Somente leitura» (obrigatório para endereço de depósito, taxas de saque e catálogo de endereços). Ative «Withdraw → Leitura e gravação» só se for sacar; mantenha futuros, margem e o restante desativados.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "Ativar apenas Spot + Withdraw sem «Wallet → Somente leitura» impede que as páginas de Depósito e Saque carreguem endereços e taxas. Para saques via API, a Gate também exige que o endereço de destino já esteja na lista de permissões (ou usado manualmente antes).",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "A Gate recusou a leitura do endereço de depósito: ative a permissão «Wallet → Somente leitura» para esta chave no «Gerenciamento de API» da Gate.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "O endereço de destino não está na sua lista de permissões de saque da Gate. Adicione e verifique este endereço primeiro no site da Gate."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "O endereço de destino não está na sua lista de permissões de saque da Gate. Adicione e verifique este endereço primeiro no site da Gate.",
+    "比 {0} 高 {1}": "Acima de {0} em {1}",
+    "比 {0} 低 {1}": "Abaixo de {0} em {1}",
+    "获取验证码失败": "Não foi possível obter o código de verificação",
+    "提现失败": "Falha no saque",
+    "知道了": "Entendi",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "A SafeTrade não encontrou este endereço de saque. Confira o endereço de destino e a rede ou procure o endereço na agenda da SafeTrade.",
+    "网络连接失败，请检查网络后重试。": "Falha na conexão. Verifique sua conexão com a Internet e tente novamente.",
+    "无法读取交易所返回的信息，请稍后再试。": "Não foi possível ler a resposta da corretora. Tente novamente mais tarde."
   },
   "fr": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (~{1} USDT)",
@@ -2789,7 +2845,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "Activez « Spot → Lecture et écriture » (ou « Lecture seule » pour voir les soldes) et « Wallet → Lecture seule » (requis pour les adresses de dépôt, frais de retrait et carnet d’adresses). N’activez « Withdraw → Lecture et écriture » qu’au besoin ; laissez contrats, marge et le reste désactivés.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "Activer uniquement Spot + Withdraw sans « Wallet → Lecture seule » empêche les pages Dépôt et Retrait de lire les adresses et les frais. De plus, Gate exige que l’adresse de retrait soit préalablement en liste blanche sur Gate (ou déjà utilisée manuellement).",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate a refusé la lecture de l’adresse de dépôt : activez la permission « Wallet → Lecture seule » pour cette clé dans « Gestion API » sur Gate.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "L’adresse de destination ne figure pas dans votre liste blanche de retrait Gate. Veuillez d’abord l’ajouter et la vérifier sur le site Gate."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "L’adresse de destination ne figure pas dans votre liste blanche de retrait Gate. Veuillez d’abord l’ajouter et la vérifier sur le site Gate.",
+    "比 {0} 高 {1}": "Au-dessus de {0} de {1}",
+    "比 {0} 低 {1}": "En dessous de {0} de {1}",
+    "获取验证码失败": "Impossible d’obtenir le code de vérification",
+    "提现失败": "Échec du retrait",
+    "知道了": "Compris",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade n’a pas trouvé cette adresse de retrait. Vérifiez l’adresse de destination et le réseau, ou recherchez l’adresse dans le carnet d’adresses SafeTrade.",
+    "网络连接失败，请检查网络后重试。": "Connexion impossible. Vérifiez votre connexion Internet et réessayez.",
+    "无法读取交易所返回的信息，请稍后再试。": "Impossible de lire la réponse de la plateforme d’échange. Réessayez plus tard."
   },
   "de": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (~{1} USDT)",
@@ -3138,7 +3202,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "Aktiviere „Spot → Lesen und Schreiben“ (bzw. „Nur Lesen“ nur für Guthaben) sowie „Wallet → Nur Lesen“ (erforderlich für Einzahlungsadressen, Auszahlungsgebühren und Adressbuch). „Auszahlung → Lesen und Schreiben“ nur bei Bedarf aktivieren; Futures, Margin und alle übrigen Optionen aus lassen.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "Wenn nur Spot + Auszahlung ohne „Wallet → Nur Lesen“ aktiviert ist, können Ein- und Auszahlungsseiten keine Adressen und Gebühren laden. Für API-Auszahlungen muss die Zieladresse zudem vorab bei Gate auf der Auszahlungs-Whitelist stehen (oder einmal manuell genutzt worden sein).",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate hat das Abrufen der Einzahlungsadresse abgelehnt: Bitte aktiviere in der Gate-„API-Verwaltung“ für diesen Schlüssel die Berechtigung „Wallet → Nur Lesen“.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Die Empfängeradresse steht nicht auf deiner Gate-Auszahlungs-Whitelist. Bitte füge die Adresse zuerst auf der Gate-Website zur Whitelist hinzu und bestätige sie."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Die Empfängeradresse steht nicht auf deiner Gate-Auszahlungs-Whitelist. Bitte füge die Adresse zuerst auf der Gate-Website zur Whitelist hinzu und bestätige sie.",
+    "比 {0} 高 {1}": "{1} über {0}",
+    "比 {0} 低 {1}": "{1} unter {0}",
+    "获取验证码失败": "Bestätigungscode konnte nicht angefordert werden",
+    "提现失败": "Auszahlung fehlgeschlagen",
+    "知道了": "Verstanden",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade hat diese Auszahlungsadresse nicht gefunden. Prüfe die Empfangsadresse und das Netzwerk oder suche die Adresse im SafeTrade-Adressbuch.",
+    "网络连接失败，请检查网络后重试。": "Verbindung fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.",
+    "无法读取交易所返回的信息，请稍后再试。": "Die Antwort der Börse konnte nicht gelesen werden. Versuche es später erneut."
   },
   "it": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (~{1} USDT)",
@@ -3487,7 +3559,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "Attiva «Spot → Lettura e scrittura» (o «Sola lettura» solo per i saldi) e «Wallet → Sola lettura» (indispensabile per indirizzi di deposito, commissioni di prelievo e rubrica). Attiva «Withdraw → Lettura e scrittura» solo se necessario; lascia futures, margine e tutto il resto disattivati.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "Attivare solo Spot + Withdraw senza «Wallet → Sola lettura» impedisce alle pagine Deposito e Prelievo di leggere indirizzi e commissioni. Per i prelievi API, Gate richiede inoltre che l’indirizzo di destinazione sia già in whitelist su Gate (o usato manualmente una volta).",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate ha rifiutato la lettura dell’indirizzo di deposito: attiva il permesso «Wallet → Sola lettura» per questa chiave in «Gestione API» su Gate.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "L’indirizzo di destinazione non è nella whitelist dei prelievi di Gate. Aggiungilo e verificalo prima sul sito web Gate."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "L’indirizzo di destinazione non è nella whitelist dei prelievi di Gate. Aggiungilo e verificalo prima sul sito web Gate.",
+    "比 {0} 高 {1}": "Sopra {0} del {1}",
+    "比 {0} 低 {1}": "Sotto {0} del {1}",
+    "获取验证码失败": "Impossibile ottenere il codice di verifica",
+    "提现失败": "Prelievo non riuscito",
+    "知道了": "Ho capito",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade non ha trovato questo indirizzo di prelievo. Controlla l’indirizzo di destinazione e la rete oppure cerca l’indirizzo nella rubrica SafeTrade.",
+    "网络连接失败，请检查网络后重试。": "Connessione non riuscita. Controlla la connessione a Internet e riprova.",
+    "无法读取交易所返回的信息，请稍后再试。": "Impossibile leggere la risposta dell’exchange. Riprova più tardi."
   },
   "tr": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (~{1} USDT)",
@@ -3836,7 +3916,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "«Spot → Okuma ve Yazma» (yalnızca bakiye için «Salt Okunur») ve «Cüzdan → Salt Okunur» (yatırma adresi, çekim ücreti ve adres defteri için zorunlu) izinlerini açın. «Çekim → Okuma ve Yazma» iznini yalnızca gerekirse açın; vadeli, marjin ve diğer tüm izinleri kapalı tutun.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "«Cüzdan → Salt Okunur» seçilmeden yalnızca Spot + Çekim açılırsa Yatırma ve Çekim sayfaları adresleri ve ağ ücretlerini okuyamaz. Ayrıca API ile çekim için hedef adresin önceden Gate çekim beyaz listesine eklenmiş (veya manuel çekimde kullanılmış) olması gerekir.",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate yatırma adresi isteğini reddetti: lütfen Gate «API Yönetimi»nde bu anahtar için «Cüzdan → Salt Okunur» iznini açın.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Alıcı adresi Gate çekim beyaz listenizde yok. Lütfen önce Gate web sitesinde bu adresi beyaz listeye ekleyip doğrulayın."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "Alıcı adresi Gate çekim beyaz listenizde yok. Lütfen önce Gate web sitesinde bu adresi beyaz listeye ekleyip doğrulayın.",
+    "比 {0} 高 {1}": "{0} fiyatından {1} yüksek",
+    "比 {0} 低 {1}": "{0} fiyatından {1} düşük",
+    "获取验证码失败": "Doğrulama kodu alınamadı",
+    "提现失败": "Para çekme başarısız",
+    "知道了": "Anladım",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade bu çekim adresini bulamadı. Alıcı adresini ve ağı kontrol edin veya adresi SafeTrade adres defterinde arayın.",
+    "网络连接失败，请检查网络后重试。": "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+    "无法读取交易所返回的信息，请稍后再试。": "Borsadan gelen yanıt okunamadı. Daha sonra tekrar deneyin."
   },
   "ja": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT（約 {1} USDT）",
@@ -4185,7 +4273,15 @@
     "1日": "1日",
     "5分": "5分",
     "保存": "保存",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "送金先アドレスが Gate の出金ホワイトリストに登録されていません。先に Gate ウェブサイトでこのアドレスをホワイトリストに追加し、認証を完了してください。"
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "送金先アドレスが Gate の出金ホワイトリストに登録されていません。先に Gate ウェブサイトでこのアドレスをホワイトリストに追加し、認証を完了してください。",
+    "比 {0} 高 {1}": "{0}より{1}高い",
+    "比 {0} 低 {1}": "{0}より{1}安い",
+    "获取验证码失败": "認証コードを取得できませんでした",
+    "提现失败": "出金に失敗しました",
+    "知道了": "OK",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade でこの出金先アドレスが見つかりませんでした。受取アドレスとネットワークを確認するか、SafeTrade のアドレス帳で該当のアドレスを確認してください。",
+    "网络连接失败，请检查网络后重试。": "接続できませんでした。インターネット接続を確認して再試行してください。",
+    "无法读取交易所返回的信息，请稍后再试。": "取引所からの応答を読み取れませんでした。しばらくしてから再試行してください。"
   },
   "ko": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (약 {1} USDT)",
@@ -4534,7 +4630,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "‘현물 → 읽기/쓰기’(잔액 조회만 할 경우 ‘읽기 전용’)와 ‘지갑 → 읽기 전용’(입금 주소, 출금 수수료, 주소록 조회에 필수)을 켜세요. ‘출금 → 읽기/쓰기’는 필요할 때만 켜고, 선물·마진 등 나머지 권한은 모두 꺼 두세요.",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "‘현물 + 출금’만 켜고 ‘지갑 → 읽기 전용’을 빼면 입금·출금 화면에서 주소와 네트워크 수수료를 불러올 수 없습니다. 또한 API 출금 시 받을 주소가 Gate 출금 화이트리스트에 미리 등록(또는 수동 출금 완료)되어 있어야 합니다.",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate에서 입금 주소 조회를 거부했습니다. Gate ‘API 관리’에서 이 키의 ‘지갑 → 읽기 전용’ 권한을 켜 주세요.",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "수취 주소가 Gate 출금 화이트리스트에 없습니다. 먼저 Gate 웹사이트에서 해당 주소를 화이트리스트에 추가하고 인증을 완료하세요."
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "수취 주소가 Gate 출금 화이트리스트에 없습니다. 먼저 Gate 웹사이트에서 해당 주소를 화이트리스트에 추가하고 인증을 완료하세요.",
+    "比 {0} 高 {1}": "{0}보다 {1} 높음",
+    "比 {0} 低 {1}": "{0}보다 {1} 낮음",
+    "获取验证码失败": "인증 코드를 받지 못했습니다",
+    "提现失败": "출금 실패",
+    "知道了": "확인",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade에서 이 출금 주소를 찾지 못했습니다. 수신 주소와 네트워크를 확인하거나 SafeTrade 주소록에서 해당 주소를 확인하세요.",
+    "网络连接失败，请检查网络后重试。": "연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
+    "无法读取交易所返回的信息，请稍后再试。": "거래소의 응답을 읽을 수 없습니다. 잠시 후 다시 시도하세요."
   },
   "hi": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (~{1} USDT)",
@@ -4883,7 +4987,15 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "“Spot → Read and Write” (केवल बैलेंस देखने हेतु “Read Only”) और “Wallet → Read Only” (डिपॉज़िट पता, निकासी शुल्क और पता पुस्तिका के लिए अनिवार्य) चालू करें। “Withdraw → Read and Write” केवल ज़रूरत होने पर चालू करें; फ़्यूचर्स, मार्जिन व अन्य सभी बंद रखें।",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "“Wallet → Read Only” के बिना केवल Spot + Withdraw चालू करने पर डिपॉज़िट और निकासी पेज पते व शुल्क लोड नहीं कर पाएँगे। साथ ही API निकासी के लिए गंतव्य पता पहले से Gate की निकासी व्हाइटलिस्ट में जुड़ा होना (या एक बार मैन्युअली उपयोग किया गया होना) ज़रूरी है।",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate ने डिपॉज़िट पता पढ़ने का अनुरोध अस्वीकार कर दिया: कृपया Gate के “API Management” में इस कुंजी के लिए “Wallet → Read Only” अनुमति चालू करें।",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "प्राप्तकर्ता पता आपकी Gate निकासी श्वेतसूची (whitelist) में नहीं है। कृपया पहले Gate वेबसाइट पर इस पते को श्वेतसूची में जोड़ें और सत्यापित करें।"
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "प्राप्तकर्ता पता आपकी Gate निकासी श्वेतसूची (whitelist) में नहीं है। कृपया पहले Gate वेबसाइट पर इस पते को श्वेतसूची में जोड़ें और सत्यापित करें।",
+    "比 {0} 高 {1}": "{0} से {1} ऊपर",
+    "比 {0} 低 {1}": "{0} से {1} नीचे",
+    "获取验证码失败": "सत्यापन कोड नहीं मिल सका",
+    "提现失败": "निकासी विफल",
+    "知道了": "ठीक है",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade को यह निकासी पता नहीं मिला। प्राप्ति पता और नेटवर्क जाँचें, या इस पते को SafeTrade की पता पुस्तिका में देखें।",
+    "网络连接失败，请检查网络后重试。": "कनेक्शन नहीं हो सका। इंटरनेट कनेक्शन जाँचकर दोबारा कोशिश करें।",
+    "无法读取交易所返回的信息，请稍后再试。": "एक्सचेंज का जवाब पढ़ा नहीं जा सका। बाद में दोबारा कोशिश करें।"
   },
   "th": {
     " @ {0} USDT（约 {1} USDT）": " @ {0} USDT (~{1} USDT)",
@@ -5232,6 +5344,14 @@
     "开启「现货 → 读写」（仅查余额可选「只读」）和「钱包 → 只读」（查充值地址、提币手续费与地址簿必需）；「提现 → 读写」按需开启，其余合约、杠杆等全部保持关闭。": "เปิด «สปอต → อ่านและเขียน» (หรือ «อ่านอย่างเดียว» หากดูยอดอย่างเดียว) และ «กระเป๋าเงิน → อ่านอย่างเดียว» (จำเป็นสำหรับดูที่อยู่ฝาก ค่าธรรมเนียมถอน และสมุดที่อยู่) ส่วน «ถอนเหรียญ → อ่านและเขียน» เปิดเมื่อจำเป็นเท่านั้น และปิดสัญญาซื้อขายล่วงหน้า มาร์จิ้น และอื่นๆ ทั้งหมดไว้",
     "只开「现货 + 提现」而不勾「钱包 → 只读」会导致充值和提现页无法读取地址与手续费。开启 API 提币时，Gate 还要求目标收款地址已先在 Gate 后台加入提币白名单（或手动成功提过一次）。": "หากเปิดเฉพาะสปอต + ถอนเหรียญโดยไม่เลือก «กระเป๋าเงิน → อ่านอย่างเดียว» หน้าฝากและถอนจะไม่สามารถโหลดที่อยู่และค่าธรรมเนียมได้ และสำหรับการถอนผ่าน API ที่อยู่ปลายทางต้องอยู่ในรายการที่อนุญาตบน Gate ก่อนแล้ว (หรือเคยถอนด้วยตนเองมาก่อน)",
     "Gate 拒绝了读取充值地址的请求：请到 Gate「API 管理」为这把密钥开启「钱包 → 只读」权限。": "Gate ปฏิเสธคำขอดูที่อยู่ฝาก: โปรดเปิดสิทธิ์ «กระเป๋าเงิน → อ่านอย่างเดียว» ให้คีย์นี้ในหน้า «จัดการ API» ของ Gate",
-    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "ที่อยู่ปลายทางไม่อยู่ในรายการไวท์ลิสต์การถอนของ Gate โปรดเพิ่มและยืนยันที่อยู่นี้บนเว็บไซต์ Gate ก่อน"
+    "收款地址不在 Gate 提币白名单中。请先到 Gate 网站将该地址加入白名单并完成验证。": "ที่อยู่ปลายทางไม่อยู่ในรายการไวท์ลิสต์การถอนของ Gate โปรดเพิ่มและยืนยันที่อยู่นี้บนเว็บไซต์ Gate ก่อน",
+    "比 {0} 高 {1}": "สูงกว่า {0} {1}",
+    "比 {0} 低 {1}": "ต่ำกว่า {0} {1}",
+    "获取验证码失败": "ขอรหัสยืนยันไม่สำเร็จ",
+    "提现失败": "ถอนเงินไม่สำเร็จ",
+    "知道了": "เข้าใจแล้ว",
+    "SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。": "SafeTrade ไม่พบที่อยู่ถอนเงินนี้ โปรดตรวจสอบที่อยู่ผู้รับและเครือข่าย หรือค้นหาที่อยู่ในสมุดที่อยู่ SafeTrade",
+    "网络连接失败，请检查网络后重试。": "เชื่อมต่อไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง",
+    "无法读取交易所返回的信息，请稍后再试。": "ไม่สามารถอ่านข้อมูลตอบกลับจากตลาดแลกเปลี่ยนได้ โปรดลองอีกครั้งในภายหลัง"
   }
 }

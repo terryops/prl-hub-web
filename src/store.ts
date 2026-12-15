@@ -28,6 +28,7 @@ export const pools = [
   "Kryptex",
   "Jetski",
   "Peryn",
+  "Pearlhash.io",
   "F2Pool",
 ];
 export const monitorPools = pools.filter((p) => !delistedPool(p));
@@ -217,12 +218,13 @@ export const configOf = (state: State): Config => {
     wallets: items(state.wallets, ["addr", "label"]),
     rules: items(state.rules, ["kind", "value", "window", "enabled", "seen_fired", "repeat"]),
     contacts: items(state.contacts || [], ["name", "address", "note"]),
-    devices: items(state.devices || [], ["name", "gpu", "count", "rented", "hoursPerDay", "customPearl", "rentDaily", "rentCurrency", "rentFX", "sourceKey"]),
+    devices: items(state.devices || [], ["name", "gpu", "count", "rented", "hoursPerDay", "customPearl", "rentDaily", "rentCurrency", "rentFX", "sourceKey", "watts"]),
     calculator: pick(state.calculator, ["gpu", "count", "th", "watts", "hardware", "hours", "fee", "electricity", "rent", "rented", "rentCoversPower", "growth", "price", "yield", "networkHash"]),
     theme: state.theme, secondary: state.secondary,
     ...(state.monitorOrder ? { monitorOrder: pick(state.monitorOrder, ["ids", "updated"]) } : {}),
     fleetSettings: { ...pick(state.fleetSettings, ["powerBudgetW", "powerBudgetEnabled", "syncWPerTH", "selfDilution", "fxManual", "manualFX", "rentEnabled", "growthMode", "sortKey", "selectedGPU"]),
-      rents: Object.fromEntries(Object.entries(state.fleetSettings?.rents || {}).map(([key, rent]) => [key, pick(rent, ["daily", "currency", "fx"])])) },
+      rents: Object.fromEntries(Object.entries(state.fleetSettings?.rents || {}).map(([key, rent]) => [key, pick(rent, ["daily", "currency", "fx"])])),
+      ...(state.fleetSettings?.groups ? { groups: state.fleetSettings.groups.map((g) => pick(g, ["id", "name", "power", "kwhPrice", "fee", "feeAmount", "currency", "fx", "budgetW", "members"])) } : {}) },
   } as Config;
 };
 export function mergeItems<T extends Item>(local: T[], remote: T[]): T[] {

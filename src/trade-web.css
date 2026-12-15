@@ -1,8 +1,7 @@
 /* The website's read-only 交易 page (TradeWeb.tsx): trade.css's cards on the website's chrome. android.css isn't
    loaded on the website, so the period picker's segmented control is drawn here after style.css's .segments. */
 .trade-web { max-width: 1180px; }
-.trade-web .trade-exchange-picker, .trade-web-exchanges { justify-self: start; margin: 0; }
-.trade-web-exchanges button { min-width: 96px; min-height: 32px; font-size: var(--font-13); }
+.trade-web .trade-exchange-picker { justify-self: start; margin: 0; }
 .trade-web .android-segments { display: grid; gap: 2px; padding: 3px; border-radius: 10px; background: var(--track); }
 .trade-web .android-segments button { min-height: 30px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: var(--font-13); font-weight: 600; }
 .trade-web .android-segments button:hover { background: transparent; color: var(--text); }

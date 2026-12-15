@@ -76,6 +76,7 @@ and `options` (`options-outline.svg`). The extension ships the license as
 | `cards` | `albums-outline.svg` |
 | `compact` | `list-outline.svg` |
 | `search` | `search-outline.svg` |
+| `menu` | `menu-outline.svg` |
 
 To update the drawings, retrieve the pinned Ionicons npm package and select
 `dist/svg/<source>.svg` using the mapping above. Preserve all child shapes and

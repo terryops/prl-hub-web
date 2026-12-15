@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { touchHover } from "./scripts/touch-hover.mjs";
+import { oldWebViewCss } from "./scripts/old-webview-css.mjs";
 
 // The website's read-only 交易 page (TradeWeb.tsx) needs a few dozen of trade-copy.json's strings, not all of the
 // Android tab's (~600 KB): this module is that file cut down to the tr("…") keys its source files use.
@@ -24,13 +25,20 @@ const tradeWebCopy = {
     return `export default ${JSON.stringify(cut)};`;
   },
 };
+// The Android app runs on the phone's own System WebView, which can be years old where Google Play doesn't update
+// it. Vite's default target writes `@media (width<=640px)`, which WebView before Chrome 104 drops, so those phones
+// got the desktop layout (sidebar, page cut off on the right). Target the oldest WebView the shell accepts: 82, the
+// first with the message listener MainActivity requires. Newer built-ins: src/old-webview.ts; newer CSS:
+// scripts/old-webview-css.mjs. The wallet's Android build (prl-hub-wallet vite.android.config.ts) does the same.
+const ANDROID_WEBVIEW = "chrome82";
 // `vite build --mode android` builds the copy bundled in the Android app (scripts/build-android.mjs).
 export default defineConfig(({ mode }) => ({
   server: { proxy: { "/v1": "http://127.0.0.1:8787" } },
   define: { __PEARL_ANDROID__: JSON.stringify(mode === "android") },
-  build: mode === "android" ? { outDir: "dist-android", emptyOutDir: true } : undefined,
-  // The app runs on touch screens: hover styles show only while pressed (scripts/touch-hover.mjs).
-  css: mode === "android" ? { postcss: { plugins: [touchHover()] } } : undefined,
+  build: mode === "android" ? { outDir: "dist-android", emptyOutDir: true, target: ANDROID_WEBVIEW, cssTarget: ANDROID_WEBVIEW } : undefined,
+  // The app runs on touch screens: hover styles show only while pressed (scripts/touch-hover.mjs). What the CSS
+  // target can't lower for an old WebView gets a fallback (scripts/old-webview-css.mjs).
+  css: mode === "android" ? { postcss: { plugins: [touchHover(), oldWebViewCss()] } } : undefined,
   plugins: [tradeWebCopy, {
     name: "privacy-page",
     generateBundle() {

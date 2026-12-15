@@ -26,11 +26,18 @@ export default function PoolCostDetail({ route, data, lang }: { route: PoolCostR
   const catalog = costPools.find((p) => p.slug === route.slug);
   const row = data?.rows.find((p) => !p.solo && poolCostSlug(p) === route.slug);
   const name = catalog?.name || row?.name || route.slug;
-  const schemes = costSchemes(route.slug);
+  // The schemes the pool pays now (its live row) first, then any with an audit record: HeroMiners' PPS+ page appears
+  // once it pays PPS+, and its PROP record stays.
+  const schemes = costSchemes(route.slug).filter((s) => !row || livePayout(row, s) || auditTable(route.slug, s))
+    .sort((a, b) => Number(!livePayout(row, a)) - Number(!livePayout(row, b)));
   const scheme = route.scheme && schemes.includes(route.scheme) ? route.scheme : schemes[0] || route.scheme || "";
   const story = costStory(route.slug, scheme, language);
-  const tier = route.tier || "standard";
   const payout = livePayout(row, scheme);
+  // Peryn's PPS+ is measured per fee tier, and only the owner's view (X-Delisted-View) gets the tiers: there the page
+  // switches between them (other addresses' by default); everyone else sees its one figure.
+  const tiers = route.slug === "peryn" && scheme === "PPS+" && payout ? realFeeTiers(payout) : null;
+  const tiered = tiers != null;
+  const tier = tiered && route.tier || "standard";
   const locale = language === "zh" ? "zh-CN" : "en-US";
   const num = (v: number, digits = 2, min = 0) => new Intl.NumberFormat(locale, { minimumFractionDigits: min, maximumFractionDigits: digits }).format(v);
   const pct = (v: number) => num(v, 2, 2).replace(/^-/, "−") + "%";
@@ -48,10 +55,7 @@ export default function PoolCostDetail({ route, data, lang }: { route: PoolCostR
     return () => { document.title = previous; };
   }, [title]);
 
-  // Peryn's PPS+ is measured per fee tier; the page shows the chosen one (other addresses' by default).
-  const tiered = route.slug === "peryn" && scheme === "PPS+";
-  const tiers = tiered && payout ? realFeeTiers(payout) : null;
-  const value = tiered ? tiers?.find((x) => x.tier === tier)?.percent ?? null : payout?.realFeePercent ?? null;
+  const value = tiers ? tiers.find((x) => x.tier === tier)?.percent ?? null : payout?.realFeePercent ?? null;
   const period = payout?.realFeePeriod;
   const approx = payout?.realFeeEstimated ? "≈" : "";
 
@@ -60,11 +64,22 @@ export default function PoolCostDetail({ route, data, lang }: { route: PoolCostR
   let formula: string | null = null, range: [number, number] | null = null;
   if (payout && value != null && story) {
     const m = row?.realFeeMeasurement;
-    if (story.method === "pps" && m && m.scheme === scheme && (!tiers || (m as { tier?: string }).tier === tier) && m.expectedPRL > 0) {
-      rows.push({ label: c.credited, value: num(m.netPRL, 2) + " PRL" }, { label: c.theory, value: num(m.expectedPRL, 2) + " PRL" },
-        ...(Number.isSafeInteger(m.sampleCount) ? [{ label: c.sampleDays, value: num(m.sampleCount, 0) }] : []),
+    const median = m && Number.isFinite(m.medianPercent) && Number.isSafeInteger(m.addresses) ? m.addresses as number : null;
+    if (story.method === "pps" && m && median != null && m.scheme === scheme && (!tiers || (m as { tier?: string }).tier === tier)) {
+      // Peryn's tiers: the median address, not the totals (a few large accounts on private terms would pull those down).
+      // The days that counted (from its first full day on, a tier can show after one).
+      const days = Number.isSafeInteger(m.activeDays) ? m.activeDays : m.sampleCount;
+      rows.push({ label: c.sampleAddresses, value: c.addressesUnit.replace("{n}", num(median, 0)) },
+        ...(Number.isSafeInteger(days) ? [{ label: c.sampleDays, value: num(days as number, 0) }] : []),
+        { label: c.medianCost, value: pct(value), total: true });
+      formula = `${c.medianFormula.replace("{n}", num(median, 0))}${pct(value)}`;
+    } else if (story.method === "pps" && m && m.scheme === scheme && (!tiers || (m as { tier?: string }).tier === tier) && m.expectedPRL > 0) {
+      const days = Number.isSafeInteger(m.activeDays) ? m.activeDays : m.sampleCount;
+      const digits = m.expectedPRL < 100 ? 4 : 2;
+      rows.push({ label: c.credited, value: num(m.netPRL, digits) + " PRL" }, { label: c.theory, value: num(m.expectedPRL, digits) + " PRL" },
+        ...(Number.isSafeInteger(days) ? [{ label: c.sampleDays, value: num(days as number, 0) }] : []),
         { label: c.shortfall, value: pct(value), total: true });
-      formula = `1 − ${num(m.netPRL, 2)} ÷ ${num(m.expectedPRL, 2)} = ${pct(value)}`;
+      formula = `1 − ${num(m.netPRL, digits)} ÷ ${num(m.expectedPRL, digits)} = ${pct(value)}`;
     }
     const parts = story.method === "effort" && row ? realCostParts(row, payout) : null;
     if (parts) {
@@ -163,7 +178,8 @@ export default function PoolCostDetail({ route, data, lang }: { route: PoolCostR
         <span>{c.realCost} · {scheme}{tiered ? ` · ${c[tier]}` : ""}</span>
         {value != null ? (() => {
           const warnText = value < 0 ? c.negativeWarn
-            : route.slug === "peryn" ? c.perynWarn
+            : route.slug === "pearlhash" ? c.closedWarn
+            : route.slug === "peryn" && /^(PPS|FPPS)/i.test(scheme) ? c.perynWarn
             : route.slug === "f2pool" ? c.f2poolWarn : null;
           return warnText
             ? <div className="cost-result-figure"><strong>{approx}{pct(value)}</strong><HelpTip className="info-tip cost-result-warn" bubbleClassName="pool-cost-tooltip info-tip-bubble" label={c.warnLabel} mark={<WarnMark />}><p className="pool-cost-warn">{warnText}</p></HelpTip></div>

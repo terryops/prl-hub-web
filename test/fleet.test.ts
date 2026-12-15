@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { calculatorDefaults } from "../src/calculator.ts";
-import { fleetDefaults, fleet, gpuEconomics, deviceWatts, syncDevices, projection, effectiveGrowth, normalizeDevice, normalizeFleet, type EconomicsContext } from "../src/fleet.ts";
+import { fleetDefaults, fleet, gpuEconomics, deviceWatts, defaultDeviceWatts, refreshHashrates, syncedMonitors, syncDevices, projection, effectiveGrowth, normalizeDevice, normalizeFleet, normalizeGroups, moveToGroup, setGroupAmounts, groupElectricity, groupFeeUSD, type EconomicsContext } from "../src/fleet.ts";
 import { configOf, defaults, normalizeConfig, mergeConfig } from "../src/store.ts";
-import type { Device, Monitor, Stats, Network } from "../src/types.ts";
+import type { Device, DeviceGroup, Monitor, Stats, Network } from "../src/types.ts";
 // Fixed figures, so the fleet math below doesn't move whenever src/gpus.json is revised.
 const catalog = [{ name: "RTX 4090", th: 250, watts: 450, price: 1600, rentDefault: 60 }];
 const gpu = catalog.find((g: { name: string }) => g.name === "RTX 4090");
@@ -126,4 +126,87 @@ test("到达目标价: a reach rule is a valid alert, with no window", () => {
   assert.equal(cfg.rules[0].kind, "reach");
   assert.throws(() => normalizeConfig({ ...configOf(defaults()), rules: [{ ...rule, window: 3600 }] }), /invalid_config/);
   assert.throws(() => normalizeConfig({ ...configOf(defaults()), rules: [{ ...rule, kind: "nope" as "reach" }] }), /invalid_config/);
+});
+
+// 我的设备 groups (iOS DeviceGroupTests): sites with their own power price, a hosting fee and a budget.
+const group = (id: string, members: string[], patch: Partial<DeviceGroup> = {}): DeviceGroup => ({ id, name: id, power: "standard", kwhPrice: 0, fee: "none", feeAmount: 0, members, ...patch });
+test("groups: free power and an own rate replace the default price; rented rigs ignore the site", () => {
+  const c = ctx(); c.input.electricity = .1;
+  c.settings.groups = [group("dc", ["dc"], { power: "perKWh", kwhPrice: .05, currency: "USD" }), group("solar", ["SOLAR", "cloud"], { power: "free" })];
+  const r = fleet([device("home"), device("dc"), device("solar"), device("cloud", { rented: true, rentDaily: 80, rentCurrency: "CNY" })], catalog, c, 0);
+  const row = (id: string) => r.rows.find((x) => x.device.id === id)!;
+  close(row("home").power, .45 * 24 * .1); close(row("dc").power, .45 * 24 * .05); close(row("solar").power, 0);
+  assert.equal(row("solar").group, "solar");               // the app writes member ids upper-case
+  close(row("cloud").rent, 8); close(row("cloud").power, 0); close(row("cloud").hosting, 0);
+  close(r.power, .45 * 24 * .15);
+});
+test("groups: a monthly fee is charged once and only with a device; a per-card fee scales with cards", () => {
+  const c = ctx();
+  c.settings.groups = [group("rack", ["a", "b"], { power: "free", fee: "monthly", feeAmount: 300, currency: "USD" }),
+    group("host", ["h", "rig"], { power: "free", fee: "perCard", feeAmount: 60, currency: "USD" }), group("empty", [], { fee: "monthly", feeAmount: 999, currency: "USD" })];
+  const r = fleet([device("a", { count: 2 }), device("b", { count: 3 }), device("h", { count: 4 }), device("rig", { customPearl: 625 }), device("loose")], catalog, c, 0);
+  close(r.hosting, 10 + 8 + 5);                              // 300/30 once; 60/30 × 4 cards; 2.5 card-equivalents
+  const [rack, host, empty] = r.sites;
+  close(rack.hosting, 10); close(host.hosting, 13); assert.equal(empty.count, 0); assert.equal(empty.net, null);
+  close(r.net, rack.net! + host.net! + r.loose.net!);
+  close(r.net30, projection(r.rev, r.power + r.rent + r.hosting, 0, 30)!);
+});
+test("groups: amounts typed in the local currency read back unchanged; a USD group converts", () => {
+  const c = ctx();   // CNY at 10
+  const g = setGroupAmounts(group("s", []), c, { kwh: .35 });
+  assert.equal(g.currency, "CNY"); close(groupElectricity({ ...g, power: "perKWh" }, c) * c.rate, .35);
+  const both = setGroupAmounts(g, c, { fee: 3000 });
+  close(both.kwhPrice, .35); close(groupFeeUSD({ ...both, fee: "monthly" }, c), 300);
+  close(groupElectricity(group("us", [], { power: "perKWh", kwhPrice: .08, currency: "USD" }), c), .08);
+  // A mode this build doesn't know reads as the default.
+  close(groupElectricity(group("x", [], { power: "solarTariff", kwhPrice: 9 }), c), c.input.electricity);
+  assert.equal(groupFeeUSD(group("x", [], { fee: "weekly", feeAmount: 9 }), c), 0);
+});
+test("groups: moving keeps a device in one group; bad entries are dropped, the config isn't", () => {
+  const moved = moveToGroup([group("one", ["A", "b"]), group("two", [])], ["a"], "two");
+  assert.deepEqual(moved.map((g) => g.members), [["b"], ["a"]]);
+  assert.deepEqual(moveToGroup(moved, ["B"], null).map((g) => g.members), [[], ["a"]]);
+  const kept = normalizeGroups([group("ok", ["x"]), group("ok", []), { ...group("bad", ["has space"]) }, { ...group("neg", []), kwhPrice: -1 }, { ...group("big", []), name: "x".repeat(101) }]);
+  assert.deepEqual(kept.map((g) => g.id), ["ok"]);
+  assert.throws(() => normalizeGroups("nope"));
+  assert.equal(normalizeFleet({ ...fleetDefaults(), groups: [group("ok", [])] }).groups?.length, 1);
+});
+test("groups: travel in the uploaded config and survive a merge", () => {
+  const state = defaults();
+  state.fleetSettings = { ...fleetDefaults(), groups: [group("DC-1", ["11111111-1111-4111-8111-111111111111"], { power: "perKWh", kwhPrice: .35, currency: "CNY", fx: 7.2, budgetW: 9000 })] };
+  const sent = configOf(state);
+  assert.deepEqual(sent.fleetSettings?.groups, state.fleetSettings.groups);
+  const theirs = { ...configOf(defaults()), settingsUpdated: 1 };
+  assert.deepEqual(mergeConfig({ ...sent, settingsUpdated: 5 }, theirs).fleetSettings?.groups, state.fleetSettings.groups);
+});
+
+test("A6: a device's own power draw replaces the chip estimate; a rig the pool credits nothing for a day draws nothing", () => {
+  const c = ctx();
+  const box = device("box", { count: 4, watts: 380 }), rig = device("rig", { customPearl: 750, watts: 1500 });
+  close(deviceWatts(box, c, gpu), 380); close(deviceWatts(rig, c, gpu), 1500); close(defaultDeviceWatts(rig, c, gpu), 1350);
+  const r = fleet([box, rig], catalog, c, 0);
+  assert.equal(r.watts, 380 * 4 + 1500); close(r.power, (380 * 4 + 1500) / 1000 * 24 * c.input.electricity);
+  // Earnings still come from the pool's 24h hashrate.
+  close(fleet([rig], catalog, c, 0).rev, fleet([device("rig", { customPearl: 750 })], catalog, c, 0).rev);
+  close(deviceWatts(device("dead", { customPearl: 0, watts: 600 }), c, gpu), 0);
+  assert.equal(fleet([device("cloud", { rented: true, watts: 999 })], catalog, c, 0).power, 0);
+  assert.equal(normalizeDevice(device("cleared", { watts: null })).watts, null);
+  for (const watts of [-1, Infinity, 1e8, "500" as unknown as number]) assert.throws(() => normalizeDevice(device("bad", { watts })));
+});
+test("A6: a refresh re-reads synced rigs' 24h hashrates without adding, dropping or resetting them", () => {
+  const m = monitor(), prefix = `AlphaPool|${addr}|`;
+  const a = device("a", { customPearl: 300, sourceKey: prefix + "a", watts: 700, name: "Renamed" });
+  const b = device("b", { customPearl: 300, sourceKey: prefix + "b" }), gone = device("c", { customPearl: 300, sourceKey: prefix + "c" });
+  const manual = device("manual"), other = device("other", { customPearl: 5, sourceKey: "Kryptex|prl1zzz|w" });
+  const devices = [manual, a, b, gone, other];
+  assert.deepEqual(syncedMonitors(devices, [m, monitor("idle", { addr: "prl1" + "b".repeat(38) })]).map((x) => x.id), ["watch"]);
+  const s = stats(["a", "b", "new"], 520e12); s.workers[1].rates = { live: 0, day: 0 };
+  const next = refreshHashrates(devices, [{ monitor: m, stats: s }])!;
+  assert.deepEqual(next.map((d) => d.id), devices.map((d) => d.id));
+  assert.equal(next[1].customPearl, 520); assert.equal(next[1].watts, 700); assert.equal(next[1].name, "Renamed"); assert.ok(next[1].updated > 1);
+  assert.equal(next[2].customPearl, 0);           // listed, idle all day
+  assert.equal(next[3].customPearl, 300);         // not listed: unchanged
+  assert.equal(next[0], manual); assert.equal(next[4], other);
+  assert.equal(refreshHashrates(next, [{ monitor: m, stats: s }]), null);              // nothing new: nothing to save
+  assert.equal(refreshHashrates(devices, [{ monitor: m, failed: true }]), null);       // a failed read changes nothing
 });

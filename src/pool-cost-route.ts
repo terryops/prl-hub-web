@@ -1,6 +1,7 @@
 import type { PoolOverview, PoolPayout } from "./types.ts";
+import type { PoolTab } from "./pool-comparison.ts";
 import { costSchemes } from "./real-cost-content.ts";
-import { delistedSlug } from "./delisted-pools.ts";
+import { delistedSlug, delistedViewKey } from "./delisted-pools.ts";
 
 /** The pools with a Real Cost explainer (real-cost-content.ts), by the id the overview gives them. */
 export const costPools = [
@@ -9,7 +10,10 @@ export const costPools = [
   { slug: "kryptex", name: "Kryptex", id: "https://prl.kryptex.network/" },
   { slug: "f2pool", name: "F2Pool", id: "https://www.f2pool.com/" },
   { slug: "peryn", name: "Peryn", id: "https://peryn.ai/" },
+  // Delisted (2026-11-17): its page only opens in the owner's delisted view.
+  { slug: "pearlhash", name: "PearlHash", id: "https://pearlhash.xyz/" },
   { slug: "herominers", name: "HeroMiners", id: "https://pearl.herominers.com/" },
+  { slug: "pearlhashio", name: "Pearlhash.io", id: "https://pearlhash.io/" },
 ] as const;
 
 export type PoolCostRoute = { slug: string; scheme: string | null; tier: "founding" | "standard" | null };
@@ -48,8 +52,15 @@ export function poolCostDetailHref(pool: Pick<PoolOverview, "id" | "scheme" | "s
 export function parsePoolCostRoute(hash: string): PoolCostRoute | null {
   const [path, query = ""] = hash.split("?", 2);
   const match = /^#pools\/real-cost\/([a-z0-9-]{1,100})$/.exec(path);
-  // A delisted pool's page is gone; its old links land on the pool list.
-  if (!match || delistedSlug(match[1])) return null;
+  // A delisted pool's page is gone (but in the owner's delisted view); its old links land on the pool list.
+  if (!match || (delistedSlug(match[1]) && !delistedViewKey())) return null;
   const q = new URLSearchParams(query), tier = q.get("tier");
   return { slug: match[1], scheme: schemeValue(q.get("scheme")), tier: tier === "founding" || tier === "standard" ? tier : null };
 }
+/** The pool page's tab in its address: #pools (every pool), #pools/pps, #pools/pplns. A Real Cost page keeps the tab it was
+ *  opened from in memory, not in its own address. */
+export function parsePoolTab(hash: string): PoolTab {
+  const path = hash.split("?", 1)[0];
+  return path === "#pools/pps" ? "pps" : path === "#pools/pplns" ? "pplns" : "all";
+}
+export const poolTabHref = (tab: PoolTab) => tab === "all" ? "#pools" : `#pools/${tab}`;

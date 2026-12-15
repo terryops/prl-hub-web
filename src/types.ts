@@ -58,9 +58,13 @@ export type Config = Pick<
   | "contacts"
   | "autoRefresh"
 > & { monitorOrder?: State["monitorOrder"]; secondary?: string; theme?: State["theme"]; devices?: Device[]; fleetSettings?: FleetSettings; [key: string]: unknown };
-export type Device = Item & { name: string; gpu: string; count: number; rented: boolean; hoursPerDay: number; customPearl?: number | null; rentDaily?: number | null; rentCurrency?: string; rentFX?: number; sourceKey?: string };
+export type Device = Item & { name: string; gpu: string; count: number; rented: boolean; hoursPerDay: number; customPearl?: number | null; rentDaily?: number | null; rentCurrency?: string; rentFX?: number; sourceKey?: string; watts?: number | null };
 export type RentSetting = { daily: number; currency: string; fx?: number; [key: string]: unknown };
-export type FleetSettings = { powerBudgetW: number; powerBudgetEnabled: boolean; syncWPerTH: number; selfDilution: boolean; fxManual: boolean; manualFX: number; rentEnabled: boolean; growthMode: "auto" | "manual"; sortKey?: "ownNet" | "rentNet" | "breakEvenRent" | "hash" | "efficiency"; selectedGPU?: string; rents: Record<string, RentSetting>; [key: string]: unknown };
+/** 我的设备 group (iOS DeviceGroup): a site whose owned rigs pay their own power price and/or a hosting fee. Amounts are
+ * in `currency` (the local currency when entered). `members` are device ids, compared case-insensitively. A `power` or
+ * `fee` this build doesn't know reads as the default. */
+export type DeviceGroup = { id: string; name: string; power: string; kwhPrice: number; fee: string; feeAmount: number; currency?: string; fx?: number; budgetW?: number; members: string[] };
+export type FleetSettings = { powerBudgetW: number; powerBudgetEnabled: boolean; syncWPerTH: number; selfDilution: boolean; fxManual: boolean; manualFX: number; rentEnabled: boolean; growthMode: "auto" | "manual"; sortKey?: "ownNet" | "rentNet" | "breakEvenRent" | "hash" | "efficiency"; selectedGPU?: string; rents: Record<string, RentSetting>; groups?: DeviceGroup[]; [key: string]: unknown };
 export type CalculatorInput = {
   gpu: string;
   count: number;
@@ -127,6 +131,9 @@ export type PoolOverview = {
     pool: string; scheme: string; netPRL: number; expectedPRL: number;
     start: number; end: number; measuredAt: number; estimated: boolean;
     sampleCount: number; theoryBasis: string;
+    /** Peryn's tiers: the median address's own Real Cost (the figure shown), and how many addresses. */
+    medianPercent?: number; addresses?: number; activeDays?: number;
+    from?: number; to?: number;
   } | null;
 };
 /** Blocks from `start` to `end` and how many were orphaned; `source` says whose count it is. */
@@ -154,6 +161,12 @@ export type PoolPayout = {
   outputObservation?: RollingOutputObservation | null;
   /** Count-based output estimate against accepted pool share work; block luck remains in its interval. */
   realFeeEstimate?: RollingRealCost | null;
+  /** Exact same-window multiplicative breakdown for effort-based PPLNS / PROP estimates. */
+  realFeeBreakdown?: {
+    feePercent: number; orphans: number; blocks: number;
+    orphanPercent: number; otherPercent: number; totalPercent: number;
+    days?: number; capped?: boolean;
+  } | null;
   estimated: boolean;
   /** grossPerPH is today's theory × the pool's 7-day luck, not one day of blocks. */
   weekly?: boolean;
@@ -176,9 +189,22 @@ export type PoolPayout = {
   realFeeTier?: "founding" | "standard" | null;
   realFeeTiers?: { founding: number | null; standard: number | null } | null;
 };
+export type RollingSegment = {
+  start: number; end: number; poolBlocks: number; blocksSample: number; orphans: number; work: number;
+  factor: number; feePercent: number; foundYield: number; foundYield95: [number, number];
+  ratio: number; percent: number; cost95: [number, number];
+};
+export type DisplayFactorCost = {
+  since: number; factor: number; percent: number; feePercent: number;
+};
 export type RollingRealCost = {
+  displayFactor?: DisplayFactorCost | null;
+  prior?: RollingSegment | null;
+  since?: RollingSegment | null;
   id: string; pool: string; scheme: string; theoryBasis: "accepted_share_rounds" | "accepted_share_work";
   start: number; end: number; measuredAt: number; targetDays: number;
+  /** PearlHash: the complete days its window counts, when some are missing. */
+  observedDays?: number;
   poolBlocks: number; blocksSample: number; orphans: number; work: number; feePercent: number;
   foundYield: number; foundYield95: [number, number]; ratio: number; cost95: [number, number];
   confidence: number; confidenceMethod: "poisson_count_only"; estimated: true;

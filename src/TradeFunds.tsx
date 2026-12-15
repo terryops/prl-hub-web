@@ -15,6 +15,7 @@ import {
   type Network, type PendingWithdrawCheck, type TradeExchange, type Tr, type Withdraw,
 } from "./safetrade.ts";
 import { explainFailure, useTradeStore, type IPIssue, type TradeStore } from "./trade-store.ts";
+import { withdrawalMessage } from "./withdraw-errors.ts";
 import type { Lang } from "./types.ts";
 import { AlertDialog, CopyButton, InfoTip, Processing, QR, Row, Spinner, StatusLines, SubPage, UnverifiedBanner, UntrustedIPCard, useBackLayer } from "./TradeUI.tsx";
 
@@ -254,6 +255,8 @@ export function WithdrawPage({ currency, store, tr, lang, wallet, contacts, addC
   const [codeContext, setCodeContext] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false), [needsPhoneCode, setNeedsPhoneCode] = useState(false);
   const [error, setError] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null);
+  // A code request or a withdrawal the exchange refused: an alert (iOS WithdrawStore.failure); `error` keeps the status lines.
+  const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
   const [ipIssue, setIPIssue] = useState<IPIssue | null>(null), [verifying, setVerifying] = useState(false);
   // The form (WithdrawView).
   const [address, setAddress] = useState(""), [memo, setMemo] = useState(""), [amount, setAmount] = useState("");
@@ -270,6 +273,7 @@ export function WithdrawPage({ currency, store, tr, lang, wallet, contacts, addC
   useBackLayer(managing, () => setManaging(false));
   useBackLayer(confirming, () => setConfirming(false));
   useBackLayer(naming, () => setNaming(false));
+  useBackLayer(!!failure, () => setFailure(null));
 
   const unverified = s.unverifiedWithdraws[currency];
   const network = networks.find((n) => n.key === networkKey);
@@ -363,7 +367,7 @@ export function WithdrawPage({ currency, store, tr, lang, wallet, contacts, addC
       setLoadError(c.networks.length ? null : isGate ? tr("Gate 没有返回 {0} 的提现网络", unit) : tr("SafeTrade 没有返回 {0} 的提现网络", unit));
     } catch (e) {
       if (gen !== loadGen.current) return;
-      const msg = isGate ? gateFailureMessage(failureOf(e), tr) : failureMessage(failureOf(e), tr);
+      const msg = withdrawalMessage(failureOf(e), tr, exchange);
       setLoadError(isGate ? tr("读取 Gate 提现信息失败：{0}", msg) : tr("读取 SafeTrade 提现信息失败：{0}", msg));
     }
     if (gen !== loadGen.current) return;
@@ -391,7 +395,7 @@ export function WithdrawPage({ currency, store, tr, lang, wallet, contacts, addC
     } catch (e) {
       if (gen !== loadGen.current) return;
       setBeneficiaries([]);
-      setBookNote(isGate ? null : tr("读取 SafeTrade 地址簿失败：{0}", failureMessage(failureOf(e), tr)));
+      setBookNote(isGate ? null : tr("读取 SafeTrade 地址簿失败：{0}", withdrawalMessage(failureOf(e), tr, exchange)));
     }
     if (gen === loadGen.current && store.state.unverifiedWithdraws[currency]) await verifyUnverified();
   };
@@ -400,7 +404,7 @@ export function WithdrawPage({ currency, store, tr, lang, wallet, contacts, addC
       prevEx.current = exchange;
       historyLoaded.current = false;
       setNetworks([]); setNetworkKey(null); setHistory([]); setBeneficiaries([]);
-      setBookNote(null); setLoadError(null); setError(null); setNotice(null); setIPIssue(null);
+      setBookNote(null); setLoadError(null); setError(null); setFailure(null); setNotice(null); setIPIssue(null);
       setBeneficiaryID(null); setConfirming(false); setEmailCode(""); setOtpCode(""); setPhoneCode(""); setCodeContext(null);
       if (!isPearl) { setAddress(""); setMemo(""); }
     }
@@ -423,21 +427,21 @@ export function WithdrawPage({ currency, store, tr, lang, wallet, contacts, addC
     setError(tr("地址、数量或网络改了，之前的验证码已失效，请重新获取。"));
   }, [codeSignature, isGate]);
 
-  const present = async (e: unknown) => {
+  const present = async (e: unknown, title: string) => {
     const f = failureOf(e);
     if (!isGate && f.kind === "http" && errorKeys(f.body).some((k) => k.endsWith("missing_phone_code"))) setNeedsPhoneCode(true);
     const auth = isGate ? (f.kind === "http" ? gateAuthProblem(f.status, f.body) : null) : authProblemOf(f);
+    let message = withdrawalMessage(f, tr, exchange);
     if (isGate && auth?.kind === "other") {
-      setError(tr("Gate 拒绝了这个 API 密钥的提现请求（{0}）。请到 Gate「API 管理」为这把密钥开启「提现」权限，并绑定当前公网 IP 白名单。",
-        auth.keys.length ? auth.keys.join(", ") : "403"));
-      return;
+      message = tr("Gate 拒绝了这个 API 密钥的提现请求（{0}）。请到 Gate「API 管理」为这把密钥开启「提现」权限，并绑定当前公网 IP 白名单。",
+        auth.keys.length ? auth.keys.join(", ") : "403");
+    } else if (!isGate && auth?.kind === "other" && auth.keys.some((k) => k.startsWith("authz."))) {
+      // The key reads fine elsewhere, so an authz refusal here means it may not withdraw.
+      message = tr("SafeTrade 拒绝了这个 API 密钥的提现请求（{0}）。到 SafeTrade「API 管理」编辑这个密钥：勾选 Enable Withdraw，并把当前网络的公网 IP 加入 Trusted IPs。", auth.keys.join(", "));
     }
-    // The key reads fine elsewhere, so an authz refusal here means it may not withdraw.
-    if (!isGate && auth?.kind === "other" && auth.keys.some((k) => k.startsWith("authz."))) {
-      setError(tr("SafeTrade 拒绝了这个 API 密钥的提现请求（{0}）。到 SafeTrade「API 管理」编辑这个密钥：勾选 Enable Withdraw，并把当前网络的公网 IP 加入 Trusted IPs。", auth.keys.join(", ")));
-      return;
-    }
-    await explain(e, tr, setIPIssue, setError, exchange);
+    setFailure({ title, message });
+    // This network's IP refused: the alert says so and the IP card under the form shows the address to add.
+    if (auth?.kind === "untrustedIP") await explain(e, tr, setIPIssue, setError, exchange);
   };
   const startCooldown = (type: string) => {
     clearInterval(cooldownTimers.current[type]);
@@ -451,20 +455,20 @@ export function WithdrawPage({ currency, store, tr, lang, wallet, contacts, addC
   const sendCode = async (type: "email" | "phone") => {
     if (isGate || !network || sendingCode || (cooldowns[type] ?? 0) > 0 || amountValue == null) return;
     const ctx = codeSignature;
-    setSendingCode(type); setError(null); setNotice(null); setIPIssue(null);
+    setSendingCode(type); setError(null); setFailure(null); setNotice(null); setIPIssue(null);
     try {
       await api.sendWithdrawCode(type, trimmed, decText(amountValue, 18), network.key, currency);
       setNotice(type === "phone" ? tr("短信验证码已发送") : tr("验证码已发到你的 SafeTrade 注册邮箱"));
       setCodeContext(ctx);
       startCooldown(type);
-    } catch (e) { await present(e); }
+    } catch (e) { await present(e, tr("获取验证码失败")); }
     setSendingCode(null);
   };
   const submit = async () => {
     if (!network || submitting || unverified || amountValue == null) return;
     const viaBook = beneficiary?.id;
     const known = { knownIDs: history.map(withdrawKey), knownComplete: historyLoaded.current };
-    setSubmitting(true); setError(null); setNotice(null); setIPIssue(null);
+    setSubmitting(true); setError(null); setFailure(null); setNotice(null); setIPIssue(null);
     try {
       if (isGate) {
         await gateApi.createWithdraw({
@@ -497,7 +501,7 @@ export function WithdrawPage({ currency, store, tr, lang, wallet, contacts, addC
         void store.refresh();
         return;
       }
-      await present(e);
+      await present(e, tr("提现失败"));
     }
   };
   const savePreset = () => {
@@ -642,5 +646,7 @@ export function WithdrawPage({ currency, store, tr, lang, wallet, contacts, addC
       message={<><span className="trade-mono">{isPearl ? shortAddr(trimmed) : `${network ? networkName(network) : ""} · ${shortAddr(trimmed)}`}</span>
         <input className="trade-dialog-input" placeholder={tr("名称")} aria-label={tr("名称")} value={presetName} onChange={(e) => setPresetName(e.target.value)} /></>}
       buttons={[{ label: tr("保存"), kind: "primary", onClick: savePreset }, { label: tr("取消"), kind: "cancel", onClick: () => setNaming(false) }]} onClose={() => setNaming(false)} />}
+    {failure && <AlertDialog title={failure.title} message={failure.message}
+      buttons={[{ label: tr("知道了"), kind: "primary", onClick: () => setFailure(null) }]} onClose={() => setFailure(null)} />}
   </SubPage>;
 }

@@ -241,7 +241,7 @@
 .trade-guide { display: grid; gap: 14px; }
 
 /* Dialogs and the blocking overlay */
-.trade-alert { width: min(340px, calc(100vw - 48px)); padding: 0; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); }
+.trade-alert { width: min(340px, calc(100vw - 48px)); margin: auto; padding: 0; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); }
 .trade-alert::backdrop { background: rgb(0 0 0 / .35); }
 .trade-alert-body { display: grid; gap: 8px; padding: 22px 20px 16px; text-align: center; }
 .trade-alert-body h2 { margin: 0; font-size: var(--font-17, 17px); font-weight: 650; }
@@ -255,3 +255,15 @@
 .trade-processing-tabs { bottom: var(--android-nav-clear, 80px); }
 .trade-processing > div { display: grid; justify-items: center; gap: 10px; padding: 20px 28px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-pop); font-size: var(--font-14); }
 .trade-processing .icon { width: 26px; height: 26px; color: var(--blue-text); }
+/* The exchange switch (TradeTab.tsx ExchangeSwitch, iOS TradeExchangeSwitch): two segments, each with its exchange's
+   last price; the one not picked carries its gap from the picked one in the K-line colours (grey at 0.0%). */
+.exchange-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; max-width: 440px; margin: 0; padding: 3px; border-radius: 12px; background: var(--track); }
+.exchange-switch button { display: grid; gap: 1px; justify-content: start; justify-items: start; min-width: 0; min-height: 46px; padding: 6px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); text-align: left; }
+.exchange-switch button:hover { background: transparent; color: var(--text); }
+.exchange-switch button[aria-selected="true"], .exchange-switch button[aria-selected="true"]:hover { background: var(--seg-selected); color: var(--text); box-shadow: var(--seg-shadow); }
+.exchange-switch-name { font-size: var(--font-12, 12px); font-weight: 600; }
+.exchange-switch-price { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.exchange-switch-price strong { overflow: hidden; text-overflow: ellipsis; font-size: var(--font-16, 16px); font-weight: 650; }
+.exchange-switch-price small { color: var(--muted); font-size: var(--font-12, 12px); }
+.exchange-switch-price small.trade-up { color: var(--candle-up, var(--green)); }
+.exchange-switch-price small.trade-down { color: var(--candle-down, var(--red)); }

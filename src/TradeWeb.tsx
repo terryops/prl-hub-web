@@ -13,11 +13,10 @@ import { tradeTextFrom } from "./trade-i18n.ts";
 import copy from "virtual:trade-web-copy";
 import { DepthSection } from "./TradeDepthChart.tsx";
 import { VolumeShareSection } from "./VolumeShareSection.tsx";
-import { FullScreenChart, MarketCard, useTradeZoom, type MarketHost } from "./TradeTab.tsx";
+import { ExchangeSwitch, FullScreenChart, MarketCard, useTradeZoom, type MarketHost } from "./TradeTab.tsx";
 import "./trade.css";
 import "./trade-web.css";
 
-const EXCHANGES: readonly TradeExchange[] = ["safetrade", "gate"];
 const TRADE_URLS: Record<TradeExchange, string> = { safetrade: "https://safetrade.com/exchange/PEARL-USDT", gate: GATE_WEB_TRADE_URL };
 
 export type TradeWebProps = {
@@ -55,10 +54,7 @@ export default function TradeWeb({ lang, t, pro, live, visible, autoRefresh, onP
   const name = EXCHANGE_LABELS[s.exchange];
 
   return <div className="trade-tab trade-web">
-    <div className="segments trade-web-exchanges" role="tablist" aria-label={tr("交易所")}>
-      {EXCHANGES.map((ex) => <button key={ex} type="button" role="tab" aria-selected={s.exchange === ex} className={s.exchange === ex ? "selected" : ""}
-        onClick={() => store.setExchange(ex)}>{EXCHANGE_LABELS[ex]}</button>)}
-    </div>
+    <ExchangeSwitch store={store} tr={tr} onPick={(ex) => store.setExchange(ex)} />
     <div className="trade-columns">
       <div className="trade-main">
         <MarketCard store={store} tr={tr} host={host} zoom={zoom} setZoom={setZoom} onFullScreen={() => setFullScreen(true)} />

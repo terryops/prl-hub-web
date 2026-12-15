@@ -49,6 +49,15 @@ test("a delisted pool's monitor keeps its config valid (synced from the app) but
   assert.deepEqual(alertMonitors(c.monitors).map((m) => m.id), ["a"]);
   assert.deepEqual(ownAddresses(c.monitors), [addr]);
 });
+test("Pearlhash.io (listed 2026-12-10) is a live monitor pool, not the delisted PearlHash", () => {
+  const base = configOf(defaults());
+  const io = { ...monitor("io"), pool: "Pearlhash.io", addr: "prl1" + "c".repeat(38) };
+  const c = normalizeConfig({ ...base, monitors: [monitor("a"), io] });
+  assert.deepEqual(c.monitors.map((m) => m.pool), ["AlphaPool", "Pearlhash.io"]);
+  assert.deepEqual(enabledMonitors(c.monitors).map((m) => m.id), ["a", "io"]);
+  assert.deepEqual(alertMonitors(c.monitors).map((m) => m.id), ["a", "io"]);
+  assert.throws(() => normalizeConfig({ ...base, monitors: [{ ...io, pool: "pearlhash.io" }] }), /invalid_config/);
+});
 test("A2: pause, duplicates, smoothest hashrate and resumed-address daily average match Swift", () => {
   assert.equal(enabledMonitors([{ ...monitor("a"), paused: true }]).length, 0);
   assert.equal(duplicateMonitor([monitor("a")], "AlphaPool", addr), true);

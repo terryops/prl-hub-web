@@ -24,6 +24,9 @@ export type TradeState = {
   hasKeys: boolean | null; masked: string | null;
   balances: Balance[]; balancesCached: boolean;
   ticker: Ticker | null; orders: Order[];
+  /** Every exchange's latest ticker, the active one's included (= `ticker`). The others are polled with 现价 so the
+   * exchange switch shows both prices (the two often trade several percent apart) and a switch starts from a price. */
+  quotes: Partial<Record<TradeExchange, Ticker>>;
   candles: Candle[]; candlesPeriod: number | null; minuteCandles: Candle[]; period: number;
   depth: Depth | null; depthStale: boolean; rules: MarketRules;
   refreshing: boolean; accountStale: boolean; placing: boolean; cancelingID: number | null; cancelingKey: string | null;
@@ -44,7 +47,7 @@ export class TradeStore {
     const exchange = savedExchange();
     return {
       exchange,
-      hasKeys: null, masked: null, balances: [], balancesCached: false, ticker: null, orders: [], candles: [], candlesPeriod: null,
+      hasKeys: null, masked: null, balances: [], balancesCached: false, ticker: null, quotes: {}, orders: [], candles: [], candlesPeriod: null,
       minuteCandles: [], period: savedPeriod(), depth: null, depthStale: false, rules: defaultRulesFor(exchange), refreshing: false, accountStale: false,
       placing: false, cancelingID: null, cancelingKey: null, error: null, accountError: null, lastOrder: null, ipIssue: null, unverifiedOrder: null,
       verifyingOrder: false, unverifiedWithdraws: {},
@@ -104,7 +107,8 @@ export class TradeStore {
     this.set({
       exchange: ex,
       hasKeys: null, masked: null, balances: [], balancesCached: false,
-      ticker: null, orders: [], candles: [], candlesPeriod: null, minuteCandles: [],
+      // Polled for the switch: at most one tick old.
+      ticker: this.s.quotes[ex] ?? null, orders: [], candles: [], candlesPeriod: null, minuteCandles: [],
       depth: null, depthStale: false, rules: defaultRulesFor(ex),
       refreshing: false, accountStale: false, placing: false, cancelingID: null, cancelingKey: null,
       error: null, accountError: null, lastOrder: null, ipIssue: null,
@@ -208,6 +212,7 @@ export class TradeStore {
     await Promise.all([
       c.ticker().then((t) => { if (gen === this.keyGen) this.setTicker(t); }, () => {}),
       this.loadCandles(p, id, gen),
+      this.refreshOtherQuotes(),
     ]);
   }
   private async loadCandles(p: number, id: number, gen: number) {
@@ -230,9 +235,21 @@ export class TradeStore {
       bookDue ? this.refreshDepth(gen) : undefined,
       candlesDue ? this.loadCandles(p, id, gen) : undefined,
       c.ticker().then((t) => { if (gen === this.keyGen) this.setTicker(t); }, () => {}),
+      this.refreshOtherQuotes(),
     ]);
   }
-  private setTicker(t: Ticker) { if (!sameTicker(t, this.s.ticker)) this.set({ ticker: t }); }
+  private setTicker(t: Ticker) {
+    if (!sameTicker(t, this.s.ticker)) this.set({ ticker: t, quotes: { ...this.s.quotes, [this.s.exchange]: t } });
+  }
+  /** The other exchanges' public tickers, for the switch; a failed read keeps the last one. Polling them also keeps
+   * their connections warm, so a switch skips Gate's slow handshake (one Tokyo origin, TLS 1.2). */
+  private async refreshOtherQuotes() {
+    const active = this.s.exchange;
+    await Promise.all((Object.keys(EXCHANGE_LABELS) as TradeExchange[]).filter((ex) => ex !== active).map((ex) =>
+      (ex === "gate" ? gateApi : stApi).ticker().then((t) => {
+        if (ex !== this.s.exchange && !sameTicker(t, this.s.quotes[ex] ?? null)) this.set({ quotes: { ...this.s.quotes, [ex]: t } });
+      }, () => {})));
+  }
 
   private async refreshMinutes(force: boolean, gen = this.keyGen) {
     if (this.s.period === 1440) return;

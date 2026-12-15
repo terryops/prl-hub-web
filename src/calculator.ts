@@ -1,10 +1,14 @@
 import type { CalculatorInput } from "./types.ts";
+import bundledCatalog from "./gpus.json" with { type: "json" };
+
+// A first visit starts on an RTX 4090 with the bundled GPU table's figures, as picking it would fill them.
+const DEFAULT_GPU = bundledCatalog.gpus.find((g) => g.name === "RTX 4090")!;
 export const calculatorDefaults = (): CalculatorInput => ({
-  gpu: "RTX 4090",
+  gpu: DEFAULT_GPU.name,
   count: 1,
-  th: 250,
-  watts: 450,
-  hardware: 1600,
+  th: DEFAULT_GPU.th,
+  watts: DEFAULT_GPU.watts,
+  hardware: DEFAULT_GPU.price,
   hours: 24,
   fee: 3,
   electricity: 0.1,

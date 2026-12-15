@@ -625,6 +625,7 @@ export function keyMessage(key: string, tr: Tr): string | undefined {
     case "account.withdraw.address_validation": case "account.withdraw.missing_address": case "account.withdraw.missing_rid": return tr("收款地址无效");
     case "account.withdraw.blocked_address_send_back": return tr("不能提现到 SafeTrade 自己的充值地址");
     case "account.withdraw.non_round_amount": return tr("数量的小数位太多");
+    case "account.withdraw.address_not_found": return tr("SafeTrade 未找到该提现地址。请核对收款地址和网络，或在 SafeTrade 地址簿检查该地址。");
   }
   return undefined;
 }

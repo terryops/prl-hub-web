@@ -2186,17 +2186,33 @@ main.pool-page { max-width: 1800px; padding-inline: 24px; }
 .pool-comparison .pool-table tr { display: table-row; position: relative; background: transparent; border: 0; }
 .pool-comparison .pool-table th, .pool-comparison .pool-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; overflow-wrap: normal; vertical-align: middle; position: static; }
 .pool-comparison .pool-table th { height: 38px; font-size: 12px; font-weight: 500; color: var(--muted); background: var(--soft); }
-.pool-comparison .pool-table th:first-child, .pool-comparison .pool-table .pool-cell { width: 17%; text-align: left; }
-.pool-comparison .pool-table th:nth-child(2) { width: 12%; }
-.pool-comparison .pool-table th:nth-child(3) { width: 9%; text-align: center; }
-.pool-comparison .pool-table th:nth-child(4) { width: 13%; }
-.pool-comparison .pool-table th:nth-child(5) { width: 9%; }
+/* Columns by name, not position: each tab shows its own set (PoolComparison's tabColumns). */
+.pool-comparison .pool-table .col-name { width: 17%; text-align: left; }
+.pool-comparison .pool-table .col-hashrate { width: 12%; }
+.pool-comparison .pool-table th.col-trend { width: 9%; text-align: center; }
+.pool-comparison .pool-table .col-earnings { width: 13%; }
+.pool-comparison .pool-table .col-blocks, .pool-comparison .pool-table .col-luck { width: 9%; }
 /* Peryn's fee has an ⓘ beside it (its Founding Miners' fee): "1% ⓘ PPS+" needs 9%. */
-.pool-comparison .pool-table th:nth-child(6) { width: 9%; }
+.pool-comparison .pool-table .col-fee { width: 9%; }
 /* Real Cost has an ⓘ beside each PPLNS / PROP figure: PF's two payouts side by side need 12%. */
-.pool-comparison .pool-table th:nth-child(7) { width: 12%; }
-.pool-comparison .pool-table th:nth-child(8) { width: 8%; }
-.pool-comparison .pool-table th:nth-child(9) { width: 11%; }
+.pool-comparison .pool-table .col-realFee { width: 12%; }
+.pool-comparison .pool-table .col-orphans { width: 8%; }
+.pool-comparison .pool-table .col-lastBlock { width: 11%; }
+/* PPLNS / PROP: "found 274 / expected 281" needs more room than the day's blocks; the trend, yield and fee give it. */
+.pool-comparison .pool-table.pool-tab-pplns .col-hashrate { width: 11%; }
+.pool-comparison .pool-table.pool-tab-pplns th.col-trend { width: 8%; }
+.pool-comparison .pool-table.pool-tab-pplns .col-earnings { width: 12%; }
+.pool-comparison .pool-table.pool-tab-pplns .col-luck { width: 12%; }
+.pool-comparison .pool-table.pool-tab-pplns .col-fee { width: 8%; }
+.pool-comparison .pool-table.pool-tab-pplns .col-orphans { width: 9%; }
+/* PPS has six columns: the room the pool's blocks, orphans and last block took goes to the rest. */
+.pool-comparison .pool-table.pool-tab-pps { min-width: 760px; }
+.pool-comparison .pool-table.pool-tab-pps .col-name { width: 22%; }
+.pool-comparison .pool-table.pool-tab-pps .col-hashrate { width: 16%; }
+.pool-comparison .pool-table.pool-tab-pps th.col-trend { width: 14%; }
+.pool-comparison .pool-table.pool-tab-pps .col-earnings { width: 18%; }
+.pool-comparison .pool-table.pool-tab-pps .col-fee { width: 13%; }
+.pool-comparison .pool-table.pool-tab-pps .col-realFee { width: 17%; }
 .pool-comparison .pool-table tbody tr { height: 64px; }
 .pool-comparison .pool-table tbody tr:last-child td { border-bottom: 0; }
 .pool-comparison .pool-table td:last-child { padding-left: 12px; padding-right: 12px; }
@@ -2289,8 +2305,8 @@ main.pool-page { max-width: 1800px; padding-inline: 24px; }
 .pool-cost-tooltip p.pool-cost-warn:first-child { margin-top: 0; }
 /* Real Cost stays prominent across themes; unavailable values remain muted. */
 .pool-comparison { --pool-cost-accent: color-mix(in srgb, var(--blue-text) 80%, var(--text)); }
-.pool-comparison .pool-table th:nth-child(7) { color: var(--pool-cost-accent); background: color-mix(in srgb, var(--blue) 9%, var(--soft)); }
-.pool-comparison .pool-table td:nth-child(7) { background: color-mix(in srgb, var(--blue) 5%, transparent); }
+.pool-comparison .pool-table th.col-realFee { color: var(--pool-cost-accent); background: color-mix(in srgb, var(--blue) 9%, var(--soft)); }
+.pool-comparison .pool-table td.col-realFee { background: color-mix(in srgb, var(--blue) 5%, transparent); }
 .pool-comparison .pool-realFee strong:not(.missing-value) { color: var(--pool-cost-accent); }
 .pool-comparison .pool-mobile-secondary .pool-column-heading { color: var(--pool-cost-accent); font-weight: 650; }
 .pool-comparison .pool-cost-help { color: var(--pool-cost-accent); }
@@ -2301,6 +2317,30 @@ main.pool-page { max-width: 1800px; padding-inline: 24px; }
 .pool-sparkline .pool-spark-baseline { stroke: var(--line); stroke-width: 1; }
 .pool-chart-missing { display: block; text-align: center; color: var(--muted); }
 .pool-comparison .pool-mobile-list { display: none; }
+/* Tabs: every pool, PPS, PPLNS / PROP — the fleet calculator's segmented control. Resting on one opens its card (PoolTabs). */
+.pool-tabs { display: flex; align-items: center; gap: 6px; min-width: 0; margin-right: auto; }
+.pool-comparison-controls .pool-tabs ~ .pool-updated { margin-right: 0; }
+.pool-tab-list { display: grid; grid-template-columns: repeat(3, auto); gap: 2px; padding: 3px; background: var(--track); border-radius: 12px; }
+.pool-tab-list button { min-height: 34px; padding: 6px 16px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: var(--font-14); font-weight: 600; white-space: nowrap; }
+.pool-tab-list button:hover { background: transparent; color: var(--text); }
+.pool-tab-list button[aria-selected="true"], .pool-tab-list button[aria-selected="true"]:hover { background: var(--seg-selected); color: var(--text); box-shadow: var(--seg-shadow); }
+/* With a mouse the tabs themselves open their cards; the ⓘ is for touch screens. */
+@media (hover: hover) and (pointer: fine) { .pool-tabs .pool-tab-info { display: none; } }
+.pool-tab-card { width: 360px; font-size: 13px; }
+.pool-tab-card.all { width: 460px; }
+.pool-tab-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 10px; }
+.pool-tab-card-head strong { font-size: 15px; font-weight: 700; color: var(--text); }
+.pool-tab-trait { padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--soft); }
+.pool-tab-trait.pps { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+.pool-tab-trait.pplns { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.pool-tab-card dl { gap: 6px 16px; }
+.pool-tab-card dd { color: var(--text); overflow-wrap: normal; }
+.pool-tab-compare { display: table; width: 100%; margin: 0; border-collapse: collapse; font-size: 13px; }
+.pool-tab-compare :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 400; color: var(--text); background: transparent; }
+.pool-tab-compare :is(th, td):first-child { padding-left: 0; }
+.pool-tab-compare tbody th { color: var(--muted); white-space: nowrap; }
+.pool-tab-compare thead th { font-weight: 650; }
+.pool-tab-compare tr:last-child > * { border-bottom: 0; }
 .pool-data-notes, .pool-share-reference { padding: 12px; border-radius: 12px; margin-top: 10px; margin-bottom: 0; font-size: 12px; }
 .pool-data-notes > summary, .pool-share-reference > summary { cursor: pointer; font-weight: 500; }
 .pool-data-notes p { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
@@ -2355,11 +2395,18 @@ main.pool-page { max-width: 1800px; padding-inline: 24px; }
   .pool-mobile-primary, .pool-mobile-secondary { display: grid; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); margin-top: 10px; }
   .pool-mobile-primary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pool-mobile-secondary { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+  .pool-comparison .pool-tabs { flex: 1 1 100%; margin-right: 0; }
+  .pool-comparison .pool-tab-list { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pool-comparison .pool-tab-list button { padding-inline: 6px; }
   .pool-mobile-primary > div, .pool-mobile-secondary > div { display: grid; gap: 4px; text-align: right; align-content: start; min-width: 0; }
   .pool-mobile-primary > div:first-child, .pool-mobile-secondary > div:first-child { text-align: left; }
   .pool-mobile-secondary > div:nth-child(2) { text-align: center; }
+  /* PPS: fee and Real Cost only, at the two ends. */
+  .pool-mobile-secondary.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pool-mobile-secondary.two > div:nth-child(2) { text-align: right; }
   :is(.pool-mobile-primary, .pool-mobile-secondary) > div:first-child :is(.pool-metric, .pool-payout) { justify-items: start; justify-content: flex-start; }
   .pool-mobile-secondary > div:nth-child(2) :is(.pool-metric, .pool-payout) { justify-items: center; justify-content: center; }
+  .pool-mobile-secondary.two > div:nth-child(2) :is(.pool-metric, .pool-payout) { justify-items: end; justify-content: flex-end; }
   .pool-mobile .pool-column-heading .pool-cost-help { margin-block: -11px; }
   /* Labels share one row and values the next, so a label that wraps (longer languages) keeps the figures level. */
   @supports (grid-template-rows: subgrid) {
@@ -2625,6 +2672,7 @@ input.switch::before { background: var(--switch-off); transition: background 0.1
 /* Phone pool cards: the cost column is the widest (figure + scheme tag + help), so it gets the larger share,
    and a tag that still cannot fit drops under its figure instead of running past the card padding. */
 .pool-comparison .pool-mobile-secondary { grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.95fr) minmax(0, 1.15fr); }
+.pool-comparison .pool-mobile-secondary.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pool-comparison .pool-mobile .pool-multiple .pool-payout { flex-wrap: wrap; }
 /* The 36px tap target keeps its size but only the 15px glyph takes room beside the label. */
 .pool-comparison .pool-mobile .pool-column-heading .pool-cost-help { margin-inline: -6px -10px; }
@@ -2762,19 +2810,21 @@ main.narrow-page { max-width: 904px; }
   .kline-plot, .kline-panel > .chart-empty, .kline-panel > .skeleton-chart { height: 220px; }
 }
 
-/* Market page: a closable announcement above the price card. */
-.market-banner { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; margin-bottom: 20px; padding: 14px 56px 14px 16px; background: radial-gradient(80% 160% at 0% 0%, color-mix(in srgb, var(--blue) 14%, transparent), transparent 65%), radial-gradient(60% 140% at 100% 100%, color-mix(in srgb, var(--purple) 12%, transparent), transparent 60%), var(--surface); }
-.market-banner img { width: 48px; height: 48px; }
-.market-banner h2 { margin: 0; font-size: var(--font-16); line-height: 1.35; text-wrap: balance; }
-.market-banner-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--radius-control); white-space: nowrap; text-decoration: none; }
+/* Market page: a closable announcement above the price card. The store buttons drop to their own row,
+   full width, once the title would get narrower than 12em beside them. */
+.market-banner { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 20px; padding: 14px 56px 14px 16px; background: radial-gradient(80% 160% at 0% 0%, color-mix(in srgb, var(--blue) 14%, transparent), transparent 65%), radial-gradient(60% 140% at 100% 100%, color-mix(in srgb, var(--purple) 12%, transparent), transparent 60%), var(--surface); }
+.market-banner img { flex: none; width: 48px; height: 48px; }
+.market-banner h2 { flex: 999 1 12em; min-width: 0; margin: 0; font-size: var(--font-16); line-height: 1.35; text-wrap: balance; }
+.market-banner-actions { flex: 1 0 auto; display: flex; gap: 8px; }
+.market-banner-action { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 16px; border: 1px solid transparent; border-radius: var(--radius-control); white-space: nowrap; text-decoration: none; }
 .market-banner-action .icon { width: 18px; height: 18px; }
-.market-banner-close { position: absolute; top: 50%; right: 10px; width: 32px; height: 32px; min-height: 32px; padding: 6px; border-radius: 8px; transform: translateY(-50%); }
+/* Level with the first row: padding 14 + half the 48px logo − half the button. */
+.market-banner-close { position: absolute; top: 22px; right: 10px; width: 32px; height: 32px; min-height: 32px; padding: 6px; border-radius: 8px; }
 .market-banner-close .icon { width: 18px; height: 18px; }
 @media (max-width: 640px) {
-  .market-banner { grid-template-columns: auto minmax(0, 1fr); padding: 14px 44px 14px 14px; }
+  .market-banner { padding: 14px 44px 14px 14px; }
   .market-banner img { width: 40px; height: 40px; }
-  .market-banner-action { grid-column: 1 / -1; }
-  .market-banner-close { top: 8px; right: 8px; transform: none; }
+  .market-banner-close { top: 8px; right: 8px; }
 }
 
 /* Wallet page: the extension leads, with its download and the full guide one click away. */
@@ -3011,15 +3061,18 @@ input.switch::after, input.switch:checked::after { background: #fff; box-shadow:
 .pool-icon-luckypool { background-image: url(/pools/luckypool.png); }
 .pool-icon-herominers { background-image: url(/pools/herominers.png); }
 .pool-icon-pearlfortune { background-image: url(/pools/pearlfortune.png); }
+.pool-icon-pearlhash { background-image: url(/pools/pearlhash.png); }
 .pool-icon-kryptex { background-image: url(/pools/kryptex.png); }
 .pool-icon-jetski { background-image: url(/pools/jetski.png); }
 .pool-icon-peryn { background-image: url(/pools/peryn.png); }
+.pool-icon-pearlhashio { background-image: url(/pools/pearlhashio.png); }
 .pool-icon-f2pool { background-image: url(/pools/f2pool.png); }
-/* The same logos on a dark plate; Lucky Pool's, Jetski's and Peryn's tiles serve both appearances. */
+/* The same logos on a dark plate; Lucky Pool's, Jetski's, Peryn's and Pearlhash.io's tiles serve both appearances. */
 :root[data-theme="dark"] .pool-icon { background-color: #1c1c1e; }
 :root[data-theme="dark"] .pool-icon-alphapool { background-image: url(/pools/alphapool-dark.png); }
 :root[data-theme="dark"] .pool-icon-herominers { background-image: url(/pools/herominers-dark.png); }
 :root[data-theme="dark"] .pool-icon-pearlfortune { background-image: url(/pools/pearlfortune-dark.png); }
+:root[data-theme="dark"] .pool-icon-pearlhash { background-image: url(/pools/pearlhash-dark.png); }
 :root[data-theme="dark"] .pool-icon-kryptex { background-image: url(/pools/kryptex-dark.png); }
 :root[data-theme="dark"] .pool-icon-f2pool { background-image: url(/pools/f2pool-dark.png); }
 
@@ -3200,7 +3253,9 @@ input.switch::after, input.switch:checked::after { background: #fff; box-shadow:
 .info-tip { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; min-height: 0; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); vertical-align: middle; }
 .info-tip .icon { width: 17px; height: 17px; }
 .info-tip.warn { color: var(--warn); }
+.info-tip.accent { color: var(--blue-text); }
 :root .info-tip:hover, :root .info-tip[aria-expanded="true"] { background: transparent; color: var(--text); }
+:root .info-tip.accent:hover, :root .info-tip.accent[aria-expanded="true"] { background: transparent; color: var(--blue-text); opacity: .82; }
 .info-tip-bubble { width: 300px; font-size: var(--font-13); }
 .info-tip-bubble p { color: var(--text); white-space: pre-line; }
 .info-tip-bubble > p:first-child { margin: 0; }
@@ -3247,6 +3302,34 @@ input.switch::after, input.switch:checked::after { background: #fff; box-shadow:
    divider 1px outside itself; the card clips the ones on its outer edge. */
 .card.device-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); margin: 0 0 16px; padding: 0; overflow: hidden; list-style: none; }
 .device-list li { margin: -1px 0 0 -1px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+/* 我的设备 groups (iOS GroupHeader): a card per site, its header (name, terms, net, budget) above its device rows. */
+.card.device-group { margin: 0 0 16px; padding: 0; overflow: hidden; }
+.device-group .device-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); margin: 0; padding: 0; overflow: hidden; border-top: 1px solid var(--line); list-style: none; }
+.device-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; min-height: 56px; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; color: inherit; font-weight: inherit; text-align: left; }
+button.device-group-head:hover { background: var(--soft); }
+.device-group-head > .icon { flex: none; width: 13px; height: 13px; color: var(--muted); }
+.device-group-title { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.device-group-title strong { overflow: hidden; font-size: var(--font-16); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.device-group-title small { overflow: hidden; color: var(--muted); font-size: var(--font-12); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.device-group-budget { display: flex; flex-basis: 100%; align-items: center; gap: 10px; }
+.device-group-budget progress { flex: 1; height: 6px; }
+.device-group-budget small { flex: none; color: var(--muted); font-size: var(--font-12); font-variant-numeric: tabular-nums; }
+.device-group-new { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 0 0 16px; border: 1px dashed var(--line); border-radius: 14px; background: transparent; color: var(--blue-text); font-size: var(--font-14); font-weight: 600; }
+.device-group-new:hover { background: var(--soft); }
+.device-group-new .icon { width: 16px; height: 16px; }
+.group-members { display: grid; gap: 0; margin: 0; padding: 0; border: 0; }
+.group-members legend { margin-bottom: 6px; padding: 0; color: var(--muted); font-size: var(--font-13); font-weight: 600; }
+.group-member { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 2px; border-top: 1px solid var(--line); cursor: pointer; }
+.group-member input { flex: none; width: 18px; height: 18px; margin: 0; }
+.group-member-main { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.group-member-main small, .group-member-other { overflow: hidden; color: var(--muted); font-size: var(--font-12); text-overflow: ellipsis; white-space: nowrap; }
+.group-member-other { flex: none; max-width: 40%; }
+.device-delete-confirm > p { grid-column: 1 / -1; margin: 0; font-size: var(--font-13); }
+.fleet-sites { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.fleet-sites dt { display: grid; gap: 1px; }
+.fleet-sites dt > span { color: var(--text); font-size: var(--font-14); font-weight: 600; }
+.fleet-sites dt small { color: var(--muted); font-size: var(--font-12); font-variant-numeric: tabular-nums; }
+.fleet-sites dd { font-weight: 650; text-align: right; }
 .device-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; color: inherit; font-weight: inherit; text-align: left; }
 .device-row:hover { background: var(--soft); }
 .device-row-main { display: grid; flex: 1; gap: 3px; min-width: 0; }
@@ -3390,6 +3473,66 @@ input.switch::after, input.switch:checked::after { background: #fff; box-shadow:
   .volume-donut-layout { grid-template-columns: 1fr; justify-items: center; gap: 14px; }
   .volume-donut-layout .donut-legend { width: 100%; }
 }
+/* PearlHash's Real Cost in the delisted view: its 30-day figure beside the display-ratio one. */
+.pool-cost-tooltip.pool-cost-split { width: 430px; }
+.pool-comparison .pool-realFee .pool-payout-sub strong { color: var(--muted); font-size: 13px; font-weight: 550; }
+.pool-multiple .pool-payout small { white-space: nowrap; }
+.pool-cost-split-table { width: 100%; border-collapse: collapse; margin: 10px 0 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pool-cost-split-table th, .pool-cost-split-table td { text-align: right; padding: 2.5px 0; white-space: nowrap; }
+.pool-cost-split-table th:first-child, .pool-cost-split-table td:first-child { text-align: left; color: var(--muted); font-weight: 400; padding-inline-end: 8px; }
+.pool-cost-split-table th + th, .pool-cost-split-table td + td { padding-inline-start: 12px; }
+.pool-cost-split-table thead tr:first-child th { font-size: 12.5px; font-weight: 650; color: var(--muted); padding-bottom: 1px; }
+.pool-cost-split-table thead tr:first-child th.shown { color: var(--text); }
+.pool-cost-split-table thead tr.dates th { font-size: 11px; font-weight: 400; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.pool-cost-split-table tbody tr:first-child td { padding-top: 6px; }
+.pool-cost-split-table td { color: var(--muted); }
+.pool-cost-split-table td.shown { color: var(--text); }
+.pool-cost-split-table tr.total td { border-top: 1px solid var(--line); padding-top: 6px; font-weight: 650; }
+.pool-cost-split-table tr.total td.shown { color: var(--text); }
+.pool-cost-split-table tr.range td { font-size: 11.5px; color: var(--muted); padding-top: 3px; }
 /* A delisted pool's monitor: its one status line, at its own height beside full cards. */
 .monitor-card-delisted { align-self: start; }
 .monitor-delisted { margin: 12px 0 0; }
+/* Phones (website): the page links leave the bottom bar for a drawer that slides in from the left, opened by the
+   menu button left of the brand (main.tsx nav-drawer). The Android build keeps its tab bar. */
+.nav-menu-button { display: none; }
+.nav-drawer { position: fixed; inset: 0 auto 0 0; width: min(300px, calc(100vw - 56px)); max-width: none; height: 100%; max-height: none; margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow-y: auto; border: 0; border-right: 1px solid var(--line); border-radius: 0 20px 20px 0; background: var(--surface); box-shadow: var(--shadow-pop); transform: translateX(-100%); transition: transform .22s ease, overlay .22s allow-discrete, display .22s allow-discrete; }
+.nav-drawer[open] { transform: none; }
+@starting-style { .nav-drawer[open] { transform: translateX(-100%); } }
+.nav-drawer::backdrop { background: rgb(18 26 54 / 0%); transition: background .22s, overlay .22s allow-discrete, display .22s allow-discrete; }
+.nav-drawer[open]::backdrop { background: #121a3670; }
+@starting-style { .nav-drawer[open]::backdrop { background: rgb(18 26 54 / 0%); } }
+.nav-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 56px; padding: 0 8px 0 16px; }
+.nav-drawer-brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); font-size: 18px; font-weight: 700; letter-spacing: -0.4px; white-space: nowrap; }
+.nav-drawer-brand img { flex-shrink: 0; width: 32px; height: 32px; }
+.nav-drawer-close { width: 40px; height: 40px; min-height: 40px; padding: 8px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
+.nav-drawer-close:hover { color: var(--text); }
+button.nav-drawer-close > .icon { width: 22px; height: 22px; }
+.nav-drawer nav { display: grid; gap: 2px; padding: 8px 12px 16px; }
+.nav-drawer-item { justify-content: flex-start; gap: 12px; width: 100%; min-height: 48px; padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-size: var(--font-16); font-weight: 550; text-align: left; }
+.nav-drawer-item:hover { color: var(--text); }
+.nav-drawer-item:focus-visible { outline-offset: -2px; }
+.nav-drawer .nav-drawer-item.active { background: var(--selected); color: var(--blue-text); font-weight: 600; }
+.nav-drawer-item small { margin-left: auto; padding: 2px 6px; border-radius: 5px; background: var(--selected); color: var(--blue-text); font-size: 11px; font-weight: 650; letter-spacing: 0.4px; line-height: 1.4; }
+.nav-drawer-item.active small { background: var(--surface); }
+@media (max-width: 640px) {
+  .app:not(.android-app) .sidebar { justify-content: flex-start; }
+  .app:not(.android-app) .sidebar nav { display: none; }
+  .nav-menu-button { display: inline-flex; flex-shrink: 0; width: 36px; height: 36px; min-height: 36px; margin: 0 8px 0 -6px; padding: 6px; border: 0; border-radius: 50%; background: transparent; color: var(--text); }
+  button.nav-menu-button > .icon { width: 24px; height: 24px; }
+  .app:not(.android-app) main, .app:not(.android-app) main.pool-page { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+  .app:not(.android-app) .toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .app:not(.android-app) .sidebar .brand { max-width: calc(100% - 238px); }
+}
+@media (max-width: 380px) { .app:not(.android-app) .sidebar .brand { max-width: calc(100% - 186px); } }
+/* The narrowest phones keep the menu button, the mark and the toolbar buttons; the name would be cut. */
+@media (max-width: 359px) { .app:not(.android-app) .sidebar .brand-copy { display: none; } }
+
+/* Embedded Pools view for the iOS / macOS app (?embed=pools): chrome-free, full-width canvas. */
+:root.embed-pools { background: var(--page-bg); -webkit-text-size-adjust: 100%; }
+.app.embed-pools { display: block; min-height: 100vh; min-height: 100dvh; }
+.app.embed-pools main.pool-page { max-width: 1280px; margin: 0 auto; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); }
+.app.embed-pools main.pool-page .page-toolbar { margin-bottom: 10px; }
+@media (max-width: 640px) {
+  .app.embed-pools main.pool-page { padding: 10px 12px calc(20px + env(safe-area-inset-bottom)); }
+}
